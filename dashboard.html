@@ -13,14 +13,14 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#overview" aria-label="bein cash home">
+      <a class="brand" href="dashboard.html" aria-label="bein cash home">
         <span class="brand-mark"><i></i><i></i><i></i></span>
         <span>bein <b>cash</b></span>
       </a>
       <div class="top-actions">
-        <a class="balance-button" href="#withdraw" aria-label="Open balance and withdraw page"><span class="wallet-icon">▣</span><strong>$0.00</strong></a>
+        <a class="balance-button" href="cashout/" aria-label="Open balance and withdraw page"><span class="wallet-icon">▣</span><strong>$0.00</strong></a>
         <button class="icon-button notification" aria-label="Notifications"><span>♧</span></button>
-        <button class="profile" aria-label="Open profile"><span class="avatar">A</span><i class="online-dot"></i></button>
+        <a class="profile" href="profile/" aria-label="Open profile"><span class="avatar">A</span><i class="online-dot"></i></a>
       </div>
     </header>
 
@@ -38,7 +38,7 @@
         <div class="referral-card">
           <div class="referral-heading"><span class="referral-symbol">↗</span><div><h2>Your referral link</h2><p>Invite friends and earn commission</p></div></div>
           <div class="referral-input"><span class="copy-symbol">▢</span><input id="referral-link" value="https://beincash.example/register?ref=DEMO123" readonly><button id="copy-link">Copy link</button></div>
-          <div class="referral-meta"><span>Commission: <b>5%</b> for life time</span><a href="#referrals">ⓘ Track referrals in Referrals</a></div>
+          <div class="referral-meta"><span>Commission: <b>5%</b> for life time</span><a href="referrals/">ⓘ Track referrals in Referrals</a></div>
         </div>
       </section>
 
@@ -67,17 +67,17 @@
       </section>
 
       <section class="panel recent-panel" id="activity">
-        <div class="panel-heading"><h2>Recent Completed Offers</h2><a href="#offers" class="view-all">View all <span>→</span></a></div>
+          <div class="panel-heading"><h2>Recent Completed Offers</h2><a href="earn/offers/" class="view-all">View all <span>→</span></a></div>
         <div class="recent-list" id="recent-list"></div>
       </section>
     </main>
 
     <nav class="bottom-nav" aria-label="Dashboard navigation">
-      <a class="active" href="#overview"><span class="nav-icon">⌂</span><b>Overview</b></a>
-      <a href="#offers"><span class="nav-icon">▣</span><b>Earning</b></a>
-      <a href="#withdraw"><span class="nav-icon">$</span><b>Withdraw</b></a>
-      <a href="#rewards"><span class="nav-icon">♧</span><b>Rewards</b></a>
-      <a href="#referrals"><span class="nav-icon">♧</span><b>Referrals</b></a>
+        <a class="active" href="dashboard.html"><span class="nav-icon">⌂</span><b>Overview</b></a>
+      <a href="earn/offers/"><span class="nav-icon">▣</span><b>Earning</b></a>
+      <a href="cashout/"><span class="nav-icon">$</span><b>Withdraw</b></a>
+      <a href="rewards/"><span class="nav-icon">♧</span><b>Rewards</b></a>
+      <a href="referrals/"><span class="nav-icon">♧</span><b>Referrals</b></a>
     </nav>
     <button class="chat-button" aria-label="Open chat">◔</button>
   </div>
@@ -99,7 +99,7 @@
     document.getElementById('copy-link').addEventListener('click', async () => { const input = document.getElementById('referral-link'); try { await navigator.clipboard.writeText(input.value); } catch (_) { input.select(); } toast('Referral link copied'); });
     document.querySelectorAll('.select-button').forEach(button => button.addEventListener('click', () => toast(`${button.dataset.select === 'earnings' ? 'Earnings' : 'Offers'} timeframe selector is ready.`)));
     document.querySelector('.chat-button').addEventListener('click', () => toast('Chat support is available soon.'));
-    document.querySelectorAll('.bottom-nav a').forEach(link => link.addEventListener('click', event => { if (link.hash !== '#overview') { event.preventDefault(); toast(`${link.textContent.trim()} is ready for your account.`); } document.querySelectorAll('.bottom-nav a').forEach(item => item.classList.remove('active')); link.classList.add('active'); }));
+    document.querySelectorAll('.bottom-nav a').forEach(link => link.addEventListener('click', () => { document.querySelectorAll('.bottom-nav a').forEach(item => item.classList.remove('active')); link.classList.add('active'); }));
   </script>
 </body>
 </html>
