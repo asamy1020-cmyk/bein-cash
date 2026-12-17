@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>bein cash | Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="bein cash home">
+        <span class="brand-mark"><i></i><i></i><i></i></span>
+        <span>bein <b>cash</b></span>
+      </a>
+      <div class="top-actions">
+        <a class="balance-button" href="#withdraw" aria-label="Open balance and withdraw page"><span class="wallet-icon">▣</span><strong>$0.00</strong></a>
+        <button class="icon-button notification" aria-label="Notifications"><span>♧</span></button>
+        <button class="profile" aria-label="Open profile"><span class="avatar">A</span><i class="online-dot"></i></button>
+      </div>
+    </header>
+
+    <main class="content" id="overview">
+      <section class="welcome-card">
+        <div class="welcome-copy">
+          <h1>Welcome back, <strong>Alex Morgan</strong></h1>
+          <p class="member-since"><span class="calendar-icon">▣</span> Member since <b>Dec 17, 2026</b></p>
+          <div class="streak-row">
+            <span class="streak-icon">♨</span>
+            <div><b>Daily Streak</b><strong>0 days</strong></div>
+          </div>
+          <div class="streak-dots" aria-label="Seven day streak"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="referral-card">
+          <div class="referral-heading"><span class="referral-symbol">↗</span><div><h2>Your referral link</h2><p>Invite friends and earn commission</p></div></div>
+          <div class="referral-input"><span class="copy-symbol">▢</span><input id="referral-link" value="https://beincash.example/register?ref=DEMO123" readonly><button id="copy-link">Copy link</button></div>
+          <div class="referral-meta"><span>Commission: <b>5%</b> for life time</span><a href="#referrals">ⓘ Track referrals in Referrals</a></div>
+        </div>
+      </section>
+
+      <section class="stat-grid" aria-label="Account balances">
+        <article class="stat-card"><div class="stat-label">Lifetime Earnings <span class="stat-art wallet-art">▣</span></div><strong>$0.00</strong></article>
+        <article class="stat-card"><div class="stat-label">Current Balance <span class="stat-art balance-art">⌛</span></div><strong>$0.00</strong></article>
+        <article class="stat-card"><div class="stat-label">Holding Balance <span class="stat-art holding-art">♧</span></div><strong>$0.00</strong></article>
+        <article class="stat-card"><div class="stat-label">Referral Earnings <span class="stat-art referral-art">♧</span></div><strong>$0.00</strong></article>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel earnings-panel">
+          <div class="panel-heading"><h2>Earnings Overview</h2><button class="select-button" data-select="earnings">Weekly <span>⌄</span></button></div>
+          <div class="earnings-total"><strong>$0.00</strong><span>0 completed earnings</span></div>
+          <div class="chart" aria-label="Weekly earnings chart">
+            <div class="chart-line"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="chart-bars"><span style="height:3%"></span><span style="height:3%"></span><span style="height:3%"></span><span style="height:3%"></span><span style="height:3%"></span><span style="height:3%"></span><span style="height:3%"></span></div>
+            <div class="chart-labels"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+          </div>
+        </article>
+
+        <article class="panel converting-panel">
+          <div class="panel-heading"><h2>Top Converting Offers</h2><button class="select-button" data-select="offers">Today <span>⌄</span></button></div>
+          <div class="offer-list" id="offer-list"></div>
+        </article>
+      </section>
+
+      <section class="panel recent-panel" id="activity">
+        <div class="panel-heading"><h2>Recent Completed Offers</h2><a href="#offers" class="view-all">View all <span>→</span></a></div>
+        <div class="recent-list" id="recent-list"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Dashboard navigation">
+      <a class="active" href="#overview"><span class="nav-icon">⌂</span><b>Overview</b></a>
+      <a href="#offers"><span class="nav-icon">▣</span><b>Earning</b></a>
+      <a href="#withdraw"><span class="nav-icon">$</span><b>Withdraw</b></a>
+      <a href="#rewards"><span class="nav-icon">♧</span><b>Rewards</b></a>
+      <a href="#referrals"><span class="nav-icon">♧</span><b>Referrals</b></a>
+    </nav>
+    <button class="chat-button" aria-label="Open chat">◔</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app-data.js"></script>
+  <script>
+    const B = window.BeinCash;
+    const toast = text => { const el = document.getElementById('toast'); el.textContent = text; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2400); };
+    const offerIcon = (offer, index) => `<span class="offer-thumb tone-${index % 4}">${index < 3 ? '✦' : '◈'}</span>`;
+    function renderOffers() {
+      const list = document.getElementById('offer-list');
+      list.innerHTML = B.seed.topOffers.map((offer, index) => `<button class="offer-row" disabled>${offerIcon(offer, index)}<span class="offer-copy"><strong>${B.esc(offer.title)}</strong><small>${B.esc(offer.provider)} <i>•</i> ${offer.completions} completions</small></span><b class="points">${B.esc(offer.points)} pts</b></button>`).join('');
+    }
+    function renderRecent() {
+      document.getElementById('recent-list').innerHTML = B.seed.recentOffers.map((offer, index) => `<button class="recent-row" data-offer="${index}"><span class="person-avatar tone-${index % 5}">${B.esc(offer.initial)}</span><span class="offer-copy"><strong>${B.esc(offer.title)}</strong><small>${B.esc(offer.provider)} <i>•</i> ${B.esc(offer.date)}</small></span><b class="amount">${B.esc(offer.amount)}</b></button>`).join('');
+      document.querySelectorAll('[data-offer]').forEach(item => item.addEventListener('click', () => toast('Offer details are available in the earning area.')));
+    }
+    renderOffers(); renderRecent();
+    document.getElementById('copy-link').addEventListener('click', async () => { const input = document.getElementById('referral-link'); try { await navigator.clipboard.writeText(input.value); } catch (_) { input.select(); } toast('Referral link copied'); });
+    document.querySelectorAll('.select-button').forEach(button => button.addEventListener('click', () => toast(`${button.dataset.select === 'earnings' ? 'Earnings' : 'Offers'} timeframe selector is ready.`)));
+    document.querySelector('.chat-button').addEventListener('click', () => toast('Chat support is available soon.'));
+    document.querySelectorAll('.bottom-nav a').forEach(link => link.addEventListener('click', event => { if (link.hash !== '#overview') { event.preventDefault(); toast(`${link.textContent.trim()} is ready for your account.`); } document.querySelectorAll('.bottom-nav a').forEach(item => item.classList.remove('active')); link.classList.add('active'); }));
+  </script>
+</body>
+</html>
