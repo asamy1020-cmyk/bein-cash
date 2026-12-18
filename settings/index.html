@@ -1,1 +1,138 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings | bein cash</title><link rel="stylesheet" href="../portal.css"></head><body><div class="shell"><header class="topbar"><a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a><div class="top-actions"><a class="wallet" href="../cashout/">▣ $0.00</a><a class="avatar-button" href="../profile/">A</a></div></header><main class="layout"><div class="page-head"><div><h1>Settings</h1><p>Control notifications, security, and account preferences.</p></div><a class="btn soft" href="../profile/">Back to profile</a></div><div class="grid two"><section class="card"><div class="card-head"><h2>Preferences</h2><span>⚙</span></div><div class="setting-row"><div><b>Email notifications</b><small>Receive updates about offers and payouts.</small></div><button class="toggle on" data-demo="Email notifications updated"> </button></div><div class="setting-row"><div><b>Offer alerts</b><small>Get notified about new high value offers.</small></div><button class="toggle on" data-demo="Offer alerts updated"> </button></div><div class="setting-row"><div><b>Weekly summary</b><small>Receive a weekly earnings summary.</small></div><button class="toggle" data-demo="Weekly summary updated"> </button></div></section><section class="card"><div class="card-head"><h2>Security</h2><span>▣</span></div><div class="setting-row"><div><b>Password</b><small>Last changed recently</small></div><button class="btn soft" data-demo="Password update is ready">Change</button></div><div class="setting-row"><div><b>Two factor authentication</b><small>Add another layer of protection.</small></div><button class="btn soft" data-demo="Two factor setup is ready">Set up</button></div><div class="setting-row"><div><b>Active sessions</b><small>1 browser session active</small></div><button class="btn soft" data-demo="Session manager is ready">Review</button></div></section></div><section class="card" style="margin-top:17px"><div class="card-head"><h2>Danger zone</h2><span class="status rejected">Careful</span></div><p>Deleting your account removes your profile and activity history.</p><button class="btn" style="background:#bd546b" data-demo="Account deletion requires confirmation">Delete account</button></section></main><div id="toast" class="toast"></div><script src="../portal.js"></script><script>document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>t.classList.toggle('on')))</script><script>document.write(BeInCash.nav('overview'))</script></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Settings | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../cashout/"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Settings</h1><p>Control notifications, security, and account preferences.</p></div>
+        <a class="btn soft" href="../profile/">Back to profile</a>
+      </div>
+      <div class="grid two">
+        <section class="card">
+          <div class="card-head"><h2>Preferences</h2><span>⚙</span></div>
+          <div class="setting-row">
+            <div><b>Email notifications</b><small>Receive updates about offers and payouts.</small></div>
+            <button class="toggle on" type="button" data-pref="emailNotifications" aria-label="Toggle email notifications"></button>
+          </div>
+          <div class="setting-row">
+            <div><b>Offer alerts</b><small>Get notified about new high value offers.</small></div>
+            <button class="toggle on" type="button" data-pref="offerAlerts" aria-label="Toggle offer alerts"></button>
+          </div>
+          <div class="setting-row">
+            <div><b>Weekly summary</b><small>Receive a weekly earnings summary.</small></div>
+            <button class="toggle" type="button" data-pref="weeklySummary" aria-label="Toggle weekly summary"></button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Security</h2><span>▣</span></div>
+          <form class="form" id="password-form" hidden>
+            <div class="field"><label for="current">Current password</label><input id="current" type="password" autocomplete="current-password" required></div>
+            <div class="field"><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></div>
+            <div class="field"><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required></div>
+            <div class="btn-row"><button class="btn" type="submit">Update password</button><button class="btn grey" type="button" id="cancel-password">Cancel</button></div>
+          </form>
+          <div class="setting-row"><div><b>Password</b><small>Use at least 8 characters.</small></div><button class="btn soft" type="button" id="change-password">Change</button></div>
+          <div class="setting-row"><div><b>Two factor authentication</b><small>Add another layer of protection.</small></div><button class="btn soft" type="button" data-demo="Two factor setup is coming soon" data-live-message="Two factor setup is coming soon">Set up</button></div>
+          <div class="setting-row"><div><b>Active sessions</b><small>Signed in on this browser.</small></div><button class="btn soft" type="button" data-logout>Log out</button></div>
+        </section>
+      </div>
+      <section class="card" style="margin-top:17px">
+        <div class="card-head"><h2>Danger zone</h2><span class="status rejected">Careful</span></div>
+        <p>Deleting your account removes your profile, balances, and activity history. Contact support to request account deletion.</p>
+        <div class="btn-row">
+          <a class="btn danger" href="../support/">Contact support</a>
+          <button class="btn grey" type="button" data-demo="Account deletion requires confirmation" data-live-message="Account deletion requires confirmation through support">Delete account</button>
+        </div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../portal-api.js"></script>
+    <script src="../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+
+        const toggles = [...document.querySelectorAll('[data-pref]')];
+        const prefs = BC.S.user?.prefs || { emailNotifications: true, offerAlerts: true, weeklySummary: false };
+        toggles.forEach((toggle) => {
+          toggle.classList.toggle('on', Boolean(prefs[toggle.dataset.pref]));
+          toggle.addEventListener('click', async () => {
+            const next = !toggle.classList.contains('on');
+            toggle.classList.toggle('on', next);
+            if (!BC.isLive()) {
+              BC.toast(`${toggle.getAttribute('aria-label')} updated`);
+              return;
+            }
+            toggle.disabled = true;
+            try {
+              await BC.api('/me/settings', { method: 'PATCH', body: { [toggle.dataset.pref]: next } });
+              if (BC.S.user) BC.S.user.prefs = { ...(BC.S.user.prefs || {}), [toggle.dataset.pref]: next };
+              BC.toast('Preference saved');
+            } catch (error) {
+              toggle.classList.toggle('on', !next);
+              BC.toast(error.message || 'Could not save the preference');
+            } finally {
+              toggle.disabled = false;
+            }
+          });
+        });
+
+        const form = document.getElementById('password-form');
+        const openButton = document.getElementById('change-password');
+        const toggleForm = (show) => { form.hidden = !show; openButton.closest('.setting-row').hidden = show; };
+        openButton.addEventListener('click', () => toggleForm(true));
+        document.getElementById('cancel-password').addEventListener('click', () => { toggleForm(false); form.reset(); BC.clearError(form); });
+
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          BC.clearError(form);
+          const current = document.getElementById('current').value;
+          const password = document.getElementById('new-password').value;
+          const confirm = document.getElementById('confirm-password').value;
+          if (password.length < 8) return BC.showError(form, 'New password must be at least 8 characters.');
+          if (password !== confirm) return BC.showError(form, 'The new passwords do not match.');
+          if (!BC.isLive()) {
+            BC.toast('Password updated in preview mode');
+            form.reset();
+            toggleForm(false);
+            return;
+          }
+          const button = form.querySelector('button[type="submit"]');
+          BC.setLoading(button, true, 'Updating…');
+          try {
+            await BC.api('/me/password', { method: 'POST', body: { current, password } });
+            form.reset();
+            toggleForm(false);
+            BC.toast('Password updated successfully');
+          } catch (error) {
+            BC.showError(form, error.message || 'Could not update the password.');
+          } finally {
+            BC.setLoading(button, false);
+          }
+        });
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('overview'));</script>
+  </div>
+</body>
+</html>
