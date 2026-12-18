@@ -12,6 +12,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const SECURE = process.env.NODE_ENV === 'production';
 const SESSION_COOKIE = 'bc_session';
+const WEB_ORIGIN = process.env.WEB_ORIGIN || 'https://asamy1020-cmyk.github.io';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -116,6 +117,19 @@ function securityHeaders(extra = {}) {
   };
 }
 
+function corsHeaders(req) {
+  if (req.headers.origin === WEB_ORIGIN) {
+    return {
+      'Access-Control-Allow-Origin': WEB_ORIGIN,
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'GET,POST,PATCH,OPTIONS',
+      Vary: 'Origin',
+    };
+  }
+  return {};
+}
+
 async function serveStatic(req, res, url) {
   let pathname;
   try {
@@ -174,6 +188,12 @@ const server = http.createServer(async (req, res) => {
       return await serveStatic(req, res, url);
     }
 
+    const cors = corsHeaders(req);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, securityHeaders(cors));
+      return res.end();
+    }
+
     if (!rateLimit(`api:${ip}`, 600, 60_000)) {
       throw new HttpError(429, 'Too many requests. Please slow down.', 'rate_limited');
     }
@@ -187,7 +207,9 @@ const server = http.createServer(async (req, res) => {
         } catch {
           host = '';
         }
-        if (host !== req.headers.host) throw new HttpError(403, 'Cross-origin request blocked', 'csrf');
+        if (host !== req.headers.host && host !== new URL(WEB_ORIGIN).host) {
+          throw new HttpError(403, 'Cross-origin request blocked', 'csrf');
+        }
       }
     }
 
@@ -235,7 +257,7 @@ const server = http.createServer(async (req, res) => {
       ...(result.headers || {}),
     };
     if (setCookies.length) headers['Set-Cookie'] = setCookies;
-    res.writeHead(result.status || 200, headers);
+    res.writeHead(result.status || 200, securityHeaders({ ...cors, ...headers }));
     res.end(JSON.stringify(result.body ?? {}));
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
@@ -245,7 +267,7 @@ const server = http.createServer(async (req, res) => {
       code: error.code || 'error',
     };
     if (!res.headersSent) {
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.writeHead(status, securityHeaders({ ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }));
     }
     res.end(JSON.stringify(payload));
   }
