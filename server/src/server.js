@@ -182,13 +182,13 @@ const server = http.createServer(async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
   const secure = SECURE || req.headers['x-forwarded-proto'] === 'https';
   const origin = `${secure ? 'https' : 'http'}://${req.headers.host || 'localhost'}`;
+  const cors = corsHeaders(req);
 
   try {
     if (!url.pathname.startsWith('/api/')) {
       return await serveStatic(req, res, url);
     }
 
-    const cors = corsHeaders(req);
     if (req.method === 'OPTIONS') {
       res.writeHead(204, securityHeaders(cors));
       return res.end();
