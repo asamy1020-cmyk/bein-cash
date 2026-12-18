@@ -1,5 +1,412 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>bein cash | Admin</title><link rel="stylesheet" href="dashboard.css"></head>
-<body><main class="content" style="padding-top:70px"><section class="panel" style="max-width:620px;margin:auto;padding:32px"><h1 style="margin-top:0">bein cash admin</h1><p style="color:#8d909d">The dashboard preview is ready. Connect your authentication, database, offer providers, and payment API before production use.</p><a class="balance-button" href="dashboard.html" style="display:inline-flex">Open member dashboard</a></section></main></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>bein cash | Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b> <small style="font-size:11px;font-weight:600;color:#8d909d">admin</small></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="dashboard.html"><span>↺</span> <strong>Member view</strong></a>
+        <a class="btn soft sm" href="dashboard.html">Dashboard</a>
+        <button class="btn grey sm" type="button" data-logout>Log out</button>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Admin panel</h1><p>Review payouts, approve offer completions, and manage the bein cash platform.</p></div>
+        <button class="btn soft" type="button" id="refresh-admin">↻ Refresh</button>
+      </div>
+      <div class="notice" id="admin-note" hidden></div>
+
+      <div class="admin-tabs" id="admin-tabs" role="tablist">
+        <button class="active" type="button" data-tab="overview">Overview</button>
+        <button type="button" data-tab="withdrawals">Withdrawals <span id="badge-wd"></span></button>
+        <button type="button" data-tab="completions">Completions <span id="badge-comp"></span></button>
+        <button type="button" data-tab="users">Users</button>
+        <button type="button" data-tab="offers">Offers</button>
+        <button type="button" data-tab="tickets">Tickets</button>
+      </div>
+
+      <section class="admin-section" id="tab-overview">
+        <div class="stat-row">
+          <article class="card stat"><span class="icon">♧</span><small>Total users</small><strong id="st-users">0</strong></article>
+          <article class="card stat"><span class="icon">✓</span><small>Active users</small><strong id="st-active">0</strong></article>
+          <article class="card stat"><span class="icon">⌛</span><small>Pending payouts</small><strong id="st-pending-wd">0</strong></article>
+          <article class="card stat"><span class="icon">▣</span><small>Pending completions</small><strong id="st-pending-comp">0</strong></article>
+        </div>
+        <div class="stat-row">
+          <article class="card stat"><span class="icon">$</span><small>Total paid out</small><strong id="st-paid">$0.00</strong></article>
+          <article class="card stat"><span class="icon">Σ</span><small>User balance liability</small><strong id="st-liability">$0.00</strong></article>
+          <article class="card stat"><span class="icon">⌛</span><small>Pending payout amount</small><strong id="st-pending-amount">$0.00</strong></article>
+          <article class="card stat"><span class="icon">✉</span><small>Open tickets</small><strong id="st-tickets">0</strong></article>
+        </div>
+        <section class="card">
+          <div class="card-head"><h2>How payouts work</h2><span class="status processing">3-step flow</span></div>
+          <div class="grid three">
+            <div class="step"><span class="step-num">1</span><div><b>Member requests payout</b><small>Amount is reserved from their available balance and held as pending.</small></div></div>
+            <div class="step"><span class="step-num">2</span><div><b>Admin approves</b><small>Send the money using your payout provider, then mark it paid.</small></div></div>
+            <div class="step"><span class="step-num">3</span><div><b>Mark as paid</b><small>Holding balance clears and the payout is logged in transactions.</small></div></div>
+          </div>
+        </section>
+      </section>
+
+      <section class="admin-section" id="tab-withdrawals" hidden>
+        <section class="card">
+          <div class="card-head">
+            <h2>Payout requests</h2>
+            <select class="select-inline" id="wd-filter" aria-label="Filter withdrawals by status">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="paid">Paid</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>ID</th><th>MEMBER</th><th>METHOD</th><th>ACCOUNT</th><th>AMOUNT</th><th>STATUS</th><th>REQUESTED</th><th>ACTIONS</th></tr></thead>
+              <tbody id="wd-body"><tr><td colspan="8" class="empty">Loading withdrawals…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="admin-section" id="tab-completions" hidden>
+        <section class="card">
+          <div class="card-head">
+            <h2>Offer completions</h2>
+            <select class="select-inline" id="comp-filter" aria-label="Filter completions by status">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>ID</th><th>MEMBER</th><th>OFFER</th><th>PROVIDER</th><th>REWARD</th><th>STATUS</th><th>DATE</th><th>ACTIONS</th></tr></thead>
+              <tbody id="comp-body"><tr><td colspan="8" class="empty">Loading completions…</td></tr></tbody>
+            </table>
+          </div>
+          <p class="mini-note" style="margin-top:12px">Approving a completion credits the member's available balance, adds to lifetime earnings, and pays 5% commission to their referrer (if any).</p>
+        </section>
+      </section>
+
+      <section class="admin-section" id="tab-users" hidden>
+        <section class="card">
+          <div class="card-head">
+            <h2>Members</h2>
+            <form id="user-search" style="display:flex;gap:8px">
+              <input class="select-inline" id="user-q" placeholder="Search name or email" aria-label="Search users">
+              <button class="btn soft sm" type="submit">Search</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>ID</th><th>NAME</th><th>EMAIL</th><th>ROLE</th><th>STATUS</th><th>AVAILABLE</th><th>LIFETIME</th><th>ACTIONS</th></tr></thead>
+              <tbody id="users-body"><tr><td colspan="8" class="empty">Loading users…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="admin-section" id="tab-offers" hidden>
+        <div class="grid two">
+          <section class="card">
+            <div class="card-head"><h2>Add an offer</h2><span class="muted">New</span></div>
+            <form class="form" id="offer-form">
+              <div class="field"><label for="offer-title">Title</label><input id="offer-title" required placeholder="e.g. Survey about shopping habits"></div>
+              <div class="field"><label for="offer-provider">Provider</label><input id="offer-provider" required placeholder="e.g. BitLabs"></div>
+              <div class="grid two" style="gap:12px">
+                <div class="field"><label for="offer-category">Category</label><select id="offer-category"><option value="apps">Apps</option><option value="games">Games</option><option value="surveys">Surveys</option></select></div>
+                <div class="field"><label for="offer-reward">Reward (USD)</label><input id="offer-reward" type="number" min="0.01" step="0.01" required placeholder="0.50"></div>
+              </div>
+              <div class="field"><label for="offer-url">Offer URL (optional)</label><input id="offer-url" type="url" placeholder="https://partner.example/offer"></div>
+              <div class="field"><label for="offer-description">Description</label><textarea id="offer-description" placeholder="What the member needs to do to earn the reward."></textarea></div>
+              <button class="btn" type="submit">Create offer</button>
+            </form>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>All offers</h2><span class="muted" id="admin-offer-count">0 offers</span></div>
+            <div class="table-wrap">
+              <table class="table" style="min-width:0">
+                <thead><tr><th>OFFER</th><th>REWARD</th><th>STATUS</th><th>ACTION</th></tr></thead>
+                <tbody id="offers-body"><tr><td colspan="4" class="empty">Loading offers…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="admin-section" id="tab-tickets" hidden>
+        <section class="card">
+          <div class="card-head"><h2>Support tickets</h2><span class="muted">Latest 200</span></div>
+          <div id="tickets-body"><p class="loading">Loading tickets…</p></div>
+        </section>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+  <script src="portal-api.js"></script>
+  <script src="portal.js"></script>
+  <script>
+    (async () => {
+      const BC = window.BC;
+      await BC.boot();
+      if (!BC.adminGuard()) return;
+      BC.setShell();
+
+      const data = { stats: null, withdrawals: [], completions: [], users: [], offers: [], tickets: [] };
+      const $ = (id) => document.getElementById(id);
+
+      if (!BC.isLive()) {
+        const note = $('admin-note');
+        note.hidden = false;
+        note.textContent = 'Preview mode: the admin panel connects to the live Node backend. Start the server (see server/README) and log in with an administrator account to approve payouts and offers.';
+        ['wd-body', 'comp-body', 'users-body', 'offers-body'].forEach((id) => {
+          $(id).innerHTML = BC.emptyRow(id === 'offers-body' ? 4 : 8, 'Live server required to load this data.');
+        });
+        $('tickets-body').innerHTML = '<p class="loading">Live server required to load support tickets.</p>';
+        return;
+      }
+
+      document.querySelectorAll('.admin-tabs button').forEach((button) => {
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.admin-tabs button').forEach((b) => b.classList.toggle('active', b === button));
+          document.querySelectorAll('.admin-section').forEach((section) => {
+            section.hidden = section.id !== `tab-${button.dataset.tab}`;
+          });
+        });
+      });
+
+      const paintStats = () => {
+        const s = data.stats || {};
+        $('st-users').textContent = s.users ?? 0;
+        $('st-active').textContent = s.activeUsers ?? 0;
+        $('st-pending-wd').textContent = s.pendingWithdrawals ?? 0;
+        $('st-pending-comp').textContent = s.pendingCompletions ?? 0;
+        $('st-paid').textContent = BC.money(s.totalPaidCents || 0);
+        $('st-liability').textContent = BC.money(s.liabilityCents || 0);
+        $('st-pending-amount').textContent = BC.money(s.pendingWithdrawalCents || 0);
+        $('st-tickets').textContent = s.openTickets ?? 0;
+        $('badge-wd').textContent = s.pendingWithdrawals ? `(${s.pendingWithdrawals})` : '';
+        $('badge-comp').textContent = s.pendingCompletions ? `(${s.pendingCompletions})` : '';
+      };
+
+      const paintWithdrawals = () => {
+        const filter = $('wd-filter').value;
+        const rows = data.withdrawals.filter((w) => !filter || w.status === filter);
+        $('wd-body').innerHTML = rows.length
+          ? rows.map((w) => {
+              const actions = [];
+              if (w.status === 'pending') actions.push(`<button class="btn soft sm" data-action="wd-approve" data-id="${w.id}">Approve</button>`);
+              if (w.status === 'approved') actions.push(`<button class="btn green sm" data-action="wd-paid" data-id="${w.id}">Mark paid</button>`);
+              if (['pending', 'approved'].includes(w.status)) actions.push(`<button class="btn danger sm" data-action="wd-reject" data-id="${w.id}">Reject</button>`);
+              return `<tr>
+                <td class="strong">#${w.id}</td>
+                <td>${BC.escape(w.user)}<br><small class="muted">${BC.escape(w.email)}</small></td>
+                <td style="text-transform:capitalize">${BC.escape(w.method)}</td>
+                <td class="mono">${BC.escape(w.account)}</td>
+                <td class="strong">${BC.escape(w.amount)}</td>
+                <td>${BC.statusPill(w.status)}</td>
+                <td class="muted">${BC.escape(BC.fmtDateTime(w.date))}</td>
+                <td><div class="btn-row">${actions.join('') || '<span class="muted">—</span>'}</div></td>
+              </tr>`;
+            }).join('')
+          : BC.emptyRow(8, 'No payout requests match this filter.');
+      };
+
+      const paintCompletions = () => {
+        const filter = $('comp-filter').value;
+        const rows = data.completions.filter((c) => !filter || c.status === filter);
+        $('comp-body').innerHTML = rows.length
+          ? rows.map((c) => {
+              const actions = c.status === 'pending'
+                ? `<button class="btn green sm" data-action="comp-approve" data-id="${c.id}">Approve</button><button class="btn danger sm" data-action="comp-reject" data-id="${c.id}">Reject</button>`
+                : '<span class="muted">—</span>';
+              return `<tr>
+                <td class="strong">#${c.id}</td>
+                <td>${BC.escape(c.user)}<br><small class="muted">${BC.escape(c.email)}</small></td>
+                <td>${BC.escape(c.offer)}</td>
+                <td class="muted">${BC.escape(c.provider)}</td>
+                <td class="strong" style="color:#3a9d62">${BC.escape(c.reward)}</td>
+                <td>${BC.statusPill(c.status)}</td>
+                <td class="muted">${BC.escape(BC.fmtDateTime(c.date))}</td>
+                <td><div class="btn-row">${actions}</div></td>
+              </tr>`;
+            }).join('')
+          : BC.emptyRow(8, 'No completions match this filter.');
+      };
+
+      const paintUsers = () => {
+        $('users-body').innerHTML = data.users.length
+          ? data.users.map((u) => {
+              const isAdmin = u.role === 'admin';
+              const action = isAdmin
+                ? '<span class="muted">—</span>'
+                : `<button class="btn sm ${u.status === 'active' ? 'danger' : 'green'}" data-action="user-status" data-id="${u.id}" data-status="${u.status === 'active' ? 'suspended' : 'active'}">${u.status === 'active' ? 'Suspend' : 'Activate'}</button>`;
+              return `<tr>
+                <td class="strong">#${u.id}</td>
+                <td class="strong">${BC.escape(u.name)}</td>
+                <td class="muted">${BC.escape(u.email)}</td>
+                <td style="text-transform:capitalize">${BC.escape(u.role)}</td>
+                <td>${BC.statusPill(u.status)}</td>
+                <td>${BC.escape(u.available)}</td>
+                <td>${BC.escape(u.lifetime)}</td>
+                <td>${action}</td>
+              </tr>`;
+            }).join('')
+          : BC.emptyRow(8, 'No users found.');
+      };
+
+      const paintOffers = () => {
+        $('admin-offer-count').textContent = `${data.offers.length} ${data.offers.length === 1 ? 'offer' : 'offers'}`;
+        $('offers-body').innerHTML = data.offers.length
+          ? data.offers.map((o) => {
+              const next = o.status === 'active' ? 'paused' : 'active';
+              return `<tr>
+                <td><span class="strong">${BC.escape(o.title)}</span><br><small class="muted">${BC.escape(o.provider)} · ${BC.escape(o.category)} · ${o.completions || 0} started</small></td>
+                <td class="strong">${BC.escape(o.reward)}</td>
+                <td>${BC.statusPill(o.status === 'active' ? 'active' : o.status === 'paused' ? 'pending' : 'rejected')}</td>
+                <td><button class="btn soft sm" data-action="offer-status" data-id="${o.id}" data-status="${next}">${next === 'active' ? 'Activate' : 'Pause'}</button></td>
+              </tr>`;
+            }).join('')
+          : BC.emptyRow(4, 'No offers yet.');
+      };
+
+      const paintTickets = () => {
+        $('tickets-body').innerHTML = data.tickets.length
+          ? data.tickets.map((t) => `
+              <div class="activity-item">
+                <span class="offer-icon">✉</span>
+                <div class="copy">
+                  <strong>#${t.id} · ${BC.escape(t.subject)} — ${BC.escape(t.name)} <span class="muted">(${BC.escape(t.email)})</span></strong>
+                  <small>${BC.escape(t.message)}</small>
+                  <small>${BC.escape(BC.fmtDateTime(t.created_at))}</small>
+                </div>
+                <div class="btn-row">
+                  ${BC.statusPill(t.status)}
+                  ${t.status === 'open' ? `<button class="btn soft sm" data-action="ticket-close" data-id="${t.id}">Close</button>` : ''}
+                </div>
+              </div>`).join('')
+          : '<p class="loading">No support tickets yet.</p>';
+      };
+
+      const loadAll = async (query = '') => {
+        try {
+          const [stats, withdrawals, completions, users, offers, tickets] = await Promise.all([
+            BC.api('/admin/stats'),
+            BC.api('/admin/withdrawals'),
+            BC.api('/admin/completions'),
+            BC.api('/admin/users' + (query ? `?q=${encodeURIComponent(query)}` : '')),
+            BC.api('/admin/offers'),
+            BC.api('/admin/tickets'),
+          ]);
+          data.stats = stats.stats;
+          data.withdrawals = withdrawals.withdrawals;
+          data.completions = completions.completions;
+          data.users = users.users;
+          data.offers = offers.offers;
+          data.tickets = tickets.tickets;
+          paintStats();
+          paintWithdrawals();
+          paintCompletions();
+          paintUsers();
+          paintOffers();
+          paintTickets();
+        } catch (error) {
+          BC.toast(error.message || 'Could not load admin data');
+        }
+      };
+
+      const runAction = async (url, body, successMessage, method = 'POST') => {
+        try {
+          await BC.api(url, { method, body: body || {} });
+          BC.toast(successMessage);
+          await loadAll($('user-q').value.trim());
+          await BC.refresh();
+          BC.setShell();
+        } catch (error) {
+          BC.toast(error.message || 'Action failed');
+        }
+      };
+
+      document.querySelector('.layout').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const id = button.dataset.id;
+        const action = button.dataset.action;
+        if (action === 'wd-approve') runAction(`/admin/withdrawals/${id}/approve`, { note: '' }, `Payout #${id} approved`);
+        if (action === 'wd-paid') runAction(`/admin/withdrawals/${id}/paid`, {}, `Payout #${id} marked as paid`);
+        if (action === 'wd-reject') {
+          const note = window.prompt(`Reason for rejecting payout #${id} (optional):`, '');
+          if (note === null) return;
+          runAction(`/admin/withdrawals/${id}/reject`, { note }, `Payout #${id} rejected and refunded`);
+        }
+        if (action === 'comp-approve') runAction(`/admin/completions/${id}/approve`, {}, `Completion #${id} approved`);
+        if (action === 'comp-reject') runAction(`/admin/completions/${id}/reject`, {}, `Completion #${id} rejected`);
+        if (action === 'user-status') runAction(`/admin/users/${id}/status`, { status: button.dataset.status }, `User #${id} is now ${button.dataset.status}`);
+        if (action === 'offer-status') runAction(`/admin/offers/${id}`, { status: button.dataset.status }, `Offer #${id} is now ${button.dataset.status}`, 'PATCH');
+        if (action === 'ticket-close') runAction(`/admin/tickets/${id}/close`, {}, `Ticket #${id} closed`);
+      });
+
+      $('wd-filter').addEventListener('change', paintWithdrawals);
+      $('comp-filter').addEventListener('change', paintCompletions);
+
+      $('user-search').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        await loadAll($('user-q').value.trim());
+      });
+
+      $('offer-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const title = $('offer-title').value.trim();
+        const provider = $('offer-provider').value.trim();
+        const category = $('offer-category').value;
+        const dollars = Number($('offer-reward').value);
+        const rewardCents = Math.round(dollars * 100);
+        if (title.length < 3) return BC.toast('Enter an offer title');
+        if (provider.length < 2) return BC.toast('Enter a provider');
+        if (!Number.isInteger(rewardCents) || rewardCents < 1) return BC.toast('Enter a valid reward');
+        const button = event.target.querySelector('button[type="submit"]');
+        BC.setLoading(button, true, 'Creating…');
+        try {
+          await BC.api('/admin/offers', {
+            method: 'POST',
+            body: {
+              title,
+              provider,
+              category,
+              rewardCents,
+              url: $('offer-url').value.trim() || undefined,
+              description: $('offer-description').value.trim() || undefined,
+            },
+          });
+          event.target.reset();
+          BC.toast('Offer created');
+          await loadAll($('user-q').value.trim());
+        } catch (error) {
+          BC.toast(error.message || 'Could not create the offer');
+        } finally {
+          BC.setLoading(button, false);
+        }
+      });
+
+      $('refresh-admin').addEventListener('click', async () => {
+        await loadAll($('user-q').value.trim());
+        BC.toast('Admin data refreshed');
+      });
+
+      await loadAll();
+    })();
+  </script>
+</body>
 </html>
