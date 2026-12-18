@@ -109,7 +109,7 @@
   /* Build a URL that works both on the live server (root) and on GitHub Pages (/bein-cash/). */
   function url(path) {
     const clean = String(path || '').replace(/^\/+/, '');
-    return state.mode === 'live' ? '/' + clean : basePrefix() + clean;
+    return /\.github\.io$/i.test(location.hostname) ? basePrefix() + clean : '/' + clean;
   }
 
   function navigate(path) {
@@ -179,7 +179,7 @@
     if (!isLive()) return true;
     if (!state.user) {
       const next = encodeURIComponent(location.pathname + location.search);
-      location.href = '/login/?next=' + next;
+      navigate('login/?next=' + next);
       return false;
     }
     return true;
@@ -189,7 +189,7 @@
     if (!guard()) return false;
     if (isLive() && state.user?.role !== 'admin') {
       toast('Administrator access required');
-      setTimeout(() => (location.href = '/dashboard.html'), 900);
+      setTimeout(() => navigate('dashboard.html'), 900);
       return false;
     }
     return true;
@@ -243,7 +243,7 @@
     } catch {
       /* ignore */
     }
-    location.href = isLive() ? '/login/' : url('login/');
+    navigate('login/');
   }
 
   function showError(form, message) {
