@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Transactions | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../cashout/"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Transactions</h1><p>Every reward, commission, and payout recorded on your account.</p></div>
+        <a class="btn soft" href="../cashout/">Cash out</a>
+      </div>
+      <div class="stat-row">
+        <article class="card stat"><span class="icon">▣</span><small>Available</small><strong data-balance>$0.00</strong></article>
+        <article class="card stat"><span class="icon">⌛</span><small>Holding</small><strong data-balance-pending>$0.00</strong></article>
+        <article class="card stat"><span class="icon">✦</span><small>Lifetime earnings</small><strong data-balance-lifetime>$0.00</strong></article>
+        <article class="card stat"><span class="icon">↗</span><small>Referral earnings</small><strong data-balance-referral>$0.00</strong></article>
+      </div>
+      <section class="card">
+        <div class="card-head"><h2>Transaction history</h2><span class="muted" id="tx-count">Latest 100</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>DATE</th><th>TYPE</th><th>DESCRIPTION</th><th>AMOUNT</th><th>STATUS</th></tr></thead>
+            <tbody id="tx-body"><tr><td colspan="5" class="empty">Loading transactions…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../portal-api.js"></script>
+    <script src="../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+        const body = document.getElementById('tx-body');
+        const LABELS = {
+          account_created: 'Account',
+          offer_reward: 'Offer reward',
+          referral_commission: 'Referral commission',
+          withdrawal_request: 'Payout request',
+          withdrawal_paid: 'Payout paid',
+          withdrawal_refund: 'Payout refund',
+        };
+
+        if (!BC.isLive()) {
+          body.innerHTML = BC.emptyRow(5, 'No transactions in preview mode. Run the server to track real rewards and payouts.');
+          return;
+        }
+        try {
+          const res = await BC.api('/transactions?limit=100');
+          document.getElementById('tx-count').textContent = `${res.transactions.length} ${res.transactions.length === 1 ? 'entry' : 'entries'}`;
+          body.innerHTML = res.transactions.length
+            ? res.transactions.map((tx) => {
+                const positive = tx.amountCents > 0;
+                const neutral = tx.amountCents === 0;
+                const color = neutral ? '' : positive ? 'color:#3a9d62' : 'color:#b23c5c';
+                const sign = neutral ? '' : positive ? '+' : '-';
+                return `<tr>
+                  <td class="muted">${BC.escape(BC.fmtDateTime(tx.date))}</td>
+                  <td class="strong">${BC.escape(LABELS[tx.type] || tx.type)}</td>
+                  <td class="muted">${BC.escape(tx.description || '—')}</td>
+                  <td class="strong" style="${color}">${sign}${BC.escape(BC.money(Math.abs(tx.amountCents)))}</td>
+                  <td>${BC.statusPill(tx.status)}</td>
+                </tr>`;
+              }).join('')
+            : BC.emptyRow(5, 'No transactions yet.');
+        } catch (error) {
+          body.innerHTML = BC.emptyRow(5, error.message || 'Could not load transactions.');
+        }
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('withdraw'));</script>
+  </div>
+</body>
+</html>
