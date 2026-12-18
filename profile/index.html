@@ -1,1 +1,120 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Profile | bein cash</title><link rel="stylesheet" href="../portal.css"></head><body><div class="shell"><header class="topbar"><a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a><div class="top-actions"><a class="wallet" href="../cashout/">▣ $0.00</a><a class="avatar-button" href="../profile/">A</a></div></header><main class="layout"><div class="page-head"><div><h1>Profile</h1><p>Manage your account information.</p></div><a class="btn soft" href="../settings/">Settings</a></div><div class="grid two"><section class="card"><div class="profile-head"><div class="profile-large">A</div><div><h2>Alex Morgan</h2><p>alex.morgan@example.com</p><span class="status completed">Active member</span></div></div><form class="form" data-demo-form="Profile updated successfully"><div class="field"><label>Full name</label><input value="Alex Morgan"></div><div class="field"><label>Email address</label><input type="email" value="alex.morgan@example.com"></div><div class="field"><label>Country</label><select><option>United States</option><option>Canada</option><option>United Kingdom</option></select></div><button class="btn">Save changes</button></form></section><section class="card"><div class="card-head"><h2>Account summary</h2><span class="muted">Since Dec 17, 2026</span></div><div class="setting-row"><div><b>Lifetime earnings</b><small>Total rewards earned</small></div><strong>$0.00</strong></div><div class="setting-row"><div><b>Completed offers</b><small>Verified activities</small></div><strong>0</strong></div><div class="setting-row"><div><b>Referral rate</b><small>Lifetime commission</small></div><strong>5%</strong></div><a class="btn soft full" style="margin-top:18px" href="../settings/">Open account settings</a></section></div></main><div id="toast" class="toast"></div><script src="../portal.js"></script><script>document.write(BeInCash.nav('overview'))</script></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Profile | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../cashout/"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Profile</h1><p>Manage your account information and review your progress.</p></div>
+        <div class="btn-row"><a class="btn soft" href="../transactions/">Transactions</a><a class="btn soft" href="../settings/">Settings</a></div>
+      </div>
+      <div class="grid two">
+        <section class="card">
+          <div class="profile-head">
+            <div class="profile-large" data-user-initial>A</div>
+            <div>
+              <h2 data-user-name>Alex Morgan</h2>
+              <p data-user-email>alex.morgan@example.com</p>
+              <span class="status completed">Active member</span>
+            </div>
+          </div>
+          <form class="form" id="profile-form" data-demo-form="Profile updated successfully">
+            <div class="field"><label for="name">Full name</label><input id="name" name="name" required value="Alex Morgan" autocomplete="name"></div>
+            <div class="field"><label for="email">Email address</label><input id="email" type="email" value="alex.morgan@example.com" disabled></div>
+            <div class="field">
+              <label for="country">Country</label>
+              <select id="country" name="country">
+                <option value="">Select your country</option>
+                <option>United States</option>
+                <option>Canada</option>
+                <option>United Kingdom</option>
+                <option>Australia</option>
+                <option>Germany</option>
+                <option>France</option>
+                <option>Saudi Arabia</option>
+                <option>United Arab Emirates</option>
+                <option>Egypt</option>
+                <option>India</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="btn-row"><button class="btn" type="submit">Save changes</button><button class="btn grey" type="button" data-logout>Log out</button></div>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Account summary</h2><span class="muted">Member since <span data-member-since>Dec 17, 2026</span></span></div>
+          <div class="setting-row"><div><b>Lifetime earnings</b><small>Total rewards earned</small></div><strong data-balance-lifetime>$0.00</strong></div>
+          <div class="setting-row"><div><b>Completed offers</b><small>Verified activities</small></div><strong id="completed-offers">0</strong></div>
+          <div class="setting-row"><div><b>Referral code</b><small>Share to earn commission</small></div><span class="code-chip" data-referral-code>DEMO123</span></div>
+          <div class="setting-row"><div><b>Referral rate</b><small>Lifetime commission</small></div><strong>5%</strong></div>
+          <a class="btn soft full" style="margin-top:18px" href="../settings/">Open account settings</a>
+        </section>
+      </div>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../portal-api.js"></script>
+    <script src="../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+        const form = document.getElementById('profile-form');
+        const nameInput = document.getElementById('name');
+        const countryInput = document.getElementById('country');
+
+        if (BC.isLive() && BC.S.user) {
+          nameInput.value = BC.S.user.name || '';
+          document.getElementById('email').value = BC.S.user.email || '';
+          countryInput.value = BC.S.user.country || '';
+          if (BC.S.user.country && ![...countryInput.options].some((o) => o.value === BC.S.user.country)) {
+            const option = new Option(BC.S.user.country, BC.S.user.country);
+            countryInput.add(option);
+            countryInput.value = BC.S.user.country;
+          }
+          document.getElementById('completed-offers').textContent = BC.S.summary?.stats?.completedOffers ?? 0;
+        }
+
+        form.addEventListener('submit', async (event) => {
+          if (!BC.isLive()) return; // handled by shared preview handler
+          event.preventDefault();
+          BC.clearError(form);
+          const name = nameInput.value.trim();
+          const country = countryInput.value;
+          if (name.length < 2) return BC.showError(form, 'Enter your full name.');
+          const button = form.querySelector('button[type="submit"]');
+          BC.setLoading(button, true, 'Saving…');
+          try {
+            await BC.api('/me', { method: 'PATCH', body: { name, country } });
+            await BC.refresh();
+            BC.setShell();
+            BC.toast('Profile updated successfully');
+          } catch (error) {
+            BC.showError(form, error.message || 'Could not update your profile.');
+          } finally {
+            BC.setLoading(button, false);
+          }
+        });
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('overview'));</script>
+  </div>
+</body>
+</html>
