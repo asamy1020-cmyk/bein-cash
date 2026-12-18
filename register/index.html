@@ -50,7 +50,7 @@
       const params = new URLSearchParams(location.search);
       const ref = (params.get('ref') || '').trim().toUpperCase();
       if (BC.isLive() && BC.S.user) {
-        location.replace('/dashboard.html');
+        BC.navigate('dashboard.html');
         return;
       }
       if (ref) {
@@ -81,7 +81,7 @@
         BC.setLoading(button, true, 'Creating account…');
         try {
           await BC.api('/auth/register', { method: 'POST', body: { name, email, password, ref: refCode } });
-          location.href = '/dashboard.html';
+          BC.navigate('dashboard.html');
         } catch (error) {
           BC.showError(form, error.message);
           BC.setLoading(button, false);
