@@ -45,7 +45,7 @@
       const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
 
       if (BC.isLive() && BC.S.user) {
-        location.replace('/dashboard.html');
+        BC.navigate('dashboard.html');
         return;
       }
       if (params.get('registered')) BC.toast('Account created. You can log in now.');
@@ -65,7 +65,7 @@
         BC.setLoading(button, true, 'Signing in…');
         try {
           await BC.api('/auth/login', { method: 'POST', body: { email, password } });
-          location.href = next || '/dashboard.html';
+          BC.navigate(next || 'dashboard.html');
         } catch (error) {
           BC.showError(form, error.message);
           BC.setLoading(button, false);
