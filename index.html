@@ -3,90 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Create account | bein cash</title>
+  <meta name="theme-color" content="#ffffff">
+  <title>bein cash — Earn more from every opportunity</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../portal.css">
+  <style>
+    :root{font-family:Outfit,Arial,sans-serif;color:#1a1d2b;background:#fff}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(145deg,#fff 0%,#faf9ff 100%)}main{text-align:center;padding:40px 24px;max-width:820px}.mark{width:68px;height:68px;border-radius:22px;display:grid;place-items:center;margin:0 auto 20px;background:linear-gradient(145deg,#8b77fa,#6140d9);color:#fff;font-size:32px;box-shadow:0 12px 25px #7559ee35}h1{margin:0;font-size:44px;letter-spacing:-1.5px}p.sub{color:#8d909d;margin:12px 0 26px;font-size:15px}.buttons{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.button{display:inline-flex;padding:13px 22px;border-radius:12px;background:#7559ee;color:#fff;text-decoration:none;font-weight:700;font-size:14px}.button.soft{background:#f0ecff;color:#7559ee}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:32px;text-align:left}.features a{display:block;border:1px solid #ececf3;border-radius:14px;padding:15px;background:#fff;color:#1a1d2b;text-decoration:none;box-shadow:0 8px 28px rgba(40,31,86,.06);transition:.15s}.features a:hover{border-color:#c9bdfa;transform:translateY(-1px)}.features strong{display:block;font-size:13px;margin-bottom:5px}.features small{display:block;color:#8d909d;font-size:11px;line-height:1.6}.links{display:flex;justify-content:center;gap:6px 14px;flex-wrap:wrap;margin-top:26px}.links a{color:#7559ee;text-decoration:none;font-size:12px;font-weight:600;padding:6px 4px}.tagline{font-size:12px;color:#8d909d;margin-top:22px}.mode{margin-top:10px;font-size:11px;color:#a0761c;background:#fff4df;border:1px solid #f2dcb3;display:none;border-radius:20px;padding:5px 12px}.mode.show{display:inline-block}
+    @media(max-width:700px){.features{grid-template-columns:1fr}h1{font-size:36px}}
+  </style>
 </head>
 <body>
-  <main class="auth-page">
-    <section class="auth-card">
-      <a class="brand" href="../index.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
-      <h1>Create your account</h1>
-      <p>Join bein cash and start earning from simple online activities.</p>
-      <form class="form" id="register-form" novalidate>
-        <div class="field">
-          <label for="name">Full name</label>
-          <input id="name" name="name" autocomplete="name" required placeholder="Alex Morgan">
-        </div>
-        <div class="field">
-          <label for="email">Email address</label>
-          <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
-        </div>
-        <div class="field">
-          <label for="password">Password</label>
-          <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
-        </div>
-        <div class="field">
-          <label for="ref">Referral code <span class="muted" style="font-weight:400">(optional)</span></label>
-          <input id="ref" name="ref" placeholder="e.g. A1B2C3D4E5" autocomplete="off">
-        </div>
-        <div class="notice" id="ref-note" hidden></div>
-        <label class="check"><input id="terms" type="checkbox" required> <span>I agree to the terms and privacy policy, and confirm I am at least 13 years old.</span></label>
-        <button class="btn full" type="submit">Create account</button>
-      </form>
-      <div class="auth-links">Already have an account? <a href="../login/">Log in</a></div>
-    </section>
+  <main>
+    <div class="mark">↗</div>
+    <h1>bein cash</h1>
+    <p class="sub">Earn more from every opportunity.</p>
+    <div class="buttons">
+      <a class="button" href="dashboard.html" id="primary-cta">Open dashboard</a>
+      <a class="button soft" href="register/" id="secondary-cta">Create account</a>
+    </div>
+    <div class="features">
+      <a href="earn/offers/"><strong>Earn from offers</strong><small>Apps, games, and surveys from trusted providers.</small></a>
+      <a href="cashout/"><strong>Cash out your way</strong><small>PayPal, Bitcoin, bank transfer, or gift cards from $5.00.</small></a>
+      <a href="referrals/"><strong>Invite &amp; earn 5%</strong><small>Lifetime commission on every reward your friends complete.</small></a>
+      <a href="earn/offerwalls/"><strong>Offer walls</strong><small>Explore partner walls with fresh tasks every day.</small></a>
+      <a href="rewards/"><strong>Rewards &amp; streak</strong><small>Track milestones and build a daily earning streak.</small></a>
+      <a href="leaderboard/"><strong>Leaderboard</strong><small>See the top earners in the bein cash community.</small></a>
+    </div>
+    <div class="links">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="earn/offers/">All offers</a>
+      <a href="earn/offerwalls/">Offer walls</a>
+      <a href="cashout/">Cash out</a>
+      <a href="rewards/">Rewards</a>
+      <a href="referrals/">Referrals</a>
+      <a href="transactions/">Transactions</a>
+      <a href="leaderboard/">Leaderboard</a>
+      <a href="support/">Support</a>
+      <a href="profile/">Profile</a>
+      <a href="settings/">Settings</a>
+      <a href="login/">Log in</a>
+      <a href="register/">Register</a>
+    </div>
+    <p class="tagline">A professional rewards dashboard built for bein cash.</p>
+    <div class="mode" id="mode-note">Preview mode — run the Node server in <code>server/</code> to enable accounts, balances, and real payouts.</div>
   </main>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="../portal-api.js"></script>
-  <script src="../portal.js"></script>
+  <script src="portal-api.js"></script>
   <script>
     (async () => {
       const BC = window.BC;
       await BC.boot();
-      const form = document.getElementById('register-form');
-      const params = new URLSearchParams(location.search);
-      const ref = (params.get('ref') || '').trim().toUpperCase();
-      if (BC.isLive() && BC.S.user) {
-        BC.navigate('dashboard.html');
-        return;
-      }
-      if (ref) {
-        document.getElementById('ref').value = ref;
-        const note = document.getElementById('ref-note');
-        note.hidden = false;
-        note.textContent = `You were invited with code ${ref}. Your friend earns 5% lifetime commission on your rewards.`;
-      }
-
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        BC.clearError(form);
-        const name = document.getElementById('name').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value;
-        const refCode = document.getElementById('ref').value.trim().toUpperCase();
-        if (name.length < 2) return BC.showError(form, 'Enter your full name.');
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return BC.showError(form, 'Enter a valid email address.');
-        if (password.length < 8) return BC.showError(form, 'Password must be at least 8 characters.');
-        if (!form.terms.checked) return BC.showError(form, 'Please accept the terms to continue.');
-
-        if (!BC.isLive()) {
-          BC.toast('Preview mode: opening the demo dashboard');
-          setTimeout(() => { location.href = BC.url('dashboard.html'); }, 350);
+      if (BC.isLive()) {
+        if (BC.S.user) {
+          BC.navigate('dashboard.html');
           return;
         }
-        const button = form.querySelector('button[type="submit"]');
-        BC.setLoading(button, true, 'Creating account…');
-        try {
-          await BC.api('/auth/register', { method: 'POST', body: { name, email, password, ref: refCode } });
-          BC.navigate('dashboard.html');
-        } catch (error) {
-          BC.showError(form, error.message);
-          BC.setLoading(button, false);
-        }
-      });
+        document.getElementById('primary-cta').textContent = 'Log in';
+        document.getElementById('primary-cta').href = '/login/';
+        document.getElementById('secondary-cta').textContent = 'Create account';
+        document.getElementById('secondary-cta').href = '/register/';
+        document.querySelectorAll('main a[href]').forEach((link) => {
+          const href = link.getAttribute('href');
+          if (href && !href.startsWith('/') && !href.startsWith('http') && !href.startsWith('#')) {
+            link.setAttribute('href', '/' + href);
+          }
+        });
+      } else {
+        document.getElementById('mode-note').classList.add('show');
+      }
     })();
   </script>
 </body>
