@@ -1,1 +1,116 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Referrals | bein cash</title><link rel="stylesheet" href="../portal.css"></head><body><div class="shell"><header class="topbar"><a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a><div class="top-actions"><a class="wallet" href="../cashout/">▣ $0.00</a><a class="avatar-button" href="../profile/">A</a></div></header><main class="layout"><div class="page-head"><div><h1>Referrals</h1><p>Invite friends and earn 5% of their eligible rewards for life.</p></div><span class="date-chip">Lifetime commission</span></div><div class="stat-row"><article class="card stat"><span class="icon">♧</span><small>Total referrals</small><strong>0</strong></article><article class="card stat"><span class="icon">↗</span><small>Active referrals</small><strong>0</strong></article><article class="card stat"><span class="icon">$</span><small>Referral earnings</small><strong>$0.00</strong></article><article class="card stat"><span class="icon">%</span><small>Commission rate</small><strong>5%</strong></article></div><div class="grid two"><section class="card"><div class="card-head"><h2>Your referral link</h2><span>↗</span></div><p>Share this link with friends. When they join and earn, you receive commission automatically.</p><div class="ref-link"><span>https://beincash.example/register?ref=DEMO123</span><button class="btn soft" data-copy="https://beincash.example/register?ref=DEMO123">Copy</button></div><button class="btn full" style="margin-top:15px" data-demo="Share options are ready soon">Share invite link</button></section><section class="card"><div class="card-head"><h2>Invite and earn</h2><span class="muted">3 steps</span></div><div class="steps"><div class="step"><span class="step-num">1</span><div><b>Share your link</b><small>Send it to friends or post it on your channels.</small></div></div><div class="step"><span class="step-num">2</span><div><b>Your friend joins</b><small>They create a bein cash account through your link.</small></div></div><div class="step"><span class="step-num">3</span><div><b>Earn commission</b><small>Receive 5% of eligible completed rewards.</small></div></div></div></section></div></main><div id="toast" class="toast"></div><script src="../portal.js"></script><script>document.write(BeInCash.nav('referrals'))</script></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Referrals | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../cashout/"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Referrals</h1><p>Invite friends and earn <span data-ref-rate>5%</span> of their eligible rewards for life.</p></div>
+        <span class="date-chip">Lifetime commission</span>
+      </div>
+      <div class="stat-row">
+        <article class="card stat"><span class="icon">♧</span><small>Total referrals</small><strong id="ref-total">0</strong></article>
+        <article class="card stat"><span class="icon">↗</span><small>Active referrals</small><strong id="ref-active">0</strong></article>
+        <article class="card stat"><span class="icon">$</span><small>Referral earnings</small><strong data-balance-referral>$0.00</strong></article>
+        <article class="card stat"><span class="icon">%</span><small>Commission rate</small><strong data-ref-rate>5%</strong></article>
+      </div>
+      <div class="grid two">
+        <section class="card">
+          <div class="card-head"><h2>Your referral link</h2><span>↗</span></div>
+          <p>Share this link with friends. When they join and complete offers, you receive commission automatically.</p>
+          <div class="ref-link">
+            <span data-referral-link-text>https://beincash.example/register?ref=DEMO123</span>
+            <button class="btn soft" type="button" data-copy-referral data-copy="">Copy</button>
+          </div>
+          <p class="mini-note" style="margin-top:10px">Your referral code: <span class="code-chip" data-referral-code>DEMO123</span></p>
+          <div style="margin-top:15px"><button class="btn full" type="button" id="share-link">Share invite link</button></div>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Invite and earn</h2><span class="muted">3 steps</span></div>
+          <div class="steps">
+            <div class="step"><span class="step-num">1</span><div><b>Share your link</b><small>Send it to friends or post it on your channels.</small></div></div>
+            <div class="step"><span class="step-num">2</span><div><b>Your friend joins</b><small>They create a bein cash account through your link.</small></div></div>
+            <div class="step"><span class="step-num">3</span><div><b>Earn commission</b><small>Receive 5% of eligible completed rewards, credited instantly.</small></div></div>
+          </div>
+        </section>
+      </div>
+      <section class="card" style="margin-top:17px">
+        <div class="card-head"><h2>Referral activity</h2><span class="muted">Latest referrals</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>MEMBER</th><th>JOINED</th><th>STATUS</th><th>EARNINGS</th></tr></thead>
+            <tbody id="referral-body"><tr><td colspan="4" class="empty">Loading referrals…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../portal-api.js"></script>
+    <script src="../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+        const body = document.getElementById('referral-body');
+        const shareButton = document.getElementById('share-link');
+
+        if (!BC.isLive()) {
+          body.innerHTML = BC.emptyRow(4, 'No referrals yet. Share your link to start earning commission.');
+          shareButton.addEventListener('click', () => BC.toast('Preview mode: referral sharing is available on the live server.'));
+          return;
+        }
+
+        try {
+          const res = await BC.api('/referrals');
+          const pct = Math.round((res.rate || 0.05) * 100);
+          document.querySelectorAll('[data-ref-rate]').forEach((el) => { el.textContent = `${pct}%`; });
+          document.getElementById('ref-total').textContent = res.totals.referrals;
+          document.getElementById('ref-active').textContent = res.totals.active;
+          body.innerHTML = res.referrals.length
+            ? res.referrals.map((r) => `<tr>
+                <td class="strong">${BC.escape(r.name)}</td>
+                <td class="muted">${BC.escape(BC.fmtDate(r.joined))}</td>
+                <td>${BC.statusPill(r.status)}</td>
+                <td class="strong">${BC.escape(r.earned)}</td>
+              </tr>`).join('')
+            : BC.emptyRow(4, 'No referrals yet. Share your link to start earning commission.');
+        } catch (error) {
+          body.innerHTML = BC.emptyRow(4, error.message || 'Could not load referrals.');
+        }
+
+        shareButton.addEventListener('click', async () => {
+          const link = BC.S.summary?.referralLink || '';
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: 'bein cash', text: 'Join bein cash and start earning rewards.', url: link });
+              return;
+            } catch {
+              /* fall back to copy */
+            }
+          }
+          BC.copyText(link, 'Referral link copied');
+        });
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('referrals'));</script>
+  </div>
+</body>
+</html>
