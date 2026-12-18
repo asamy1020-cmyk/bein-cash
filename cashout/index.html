@@ -1,1 +1,172 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cash out | bein cash</title><link rel="stylesheet" href="../portal.css"></head><body><div class="shell"><header class="topbar"><a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a><div class="top-actions"><a class="wallet" href="../dashboard.html">▣ $0.00</a><a class="avatar-button" href="../profile/">A</a></div></header><main class="layout"><div class="page-head"><div><h1>Cash out</h1><p>Choose a payout method and withdraw your available balance.</p></div><span class="date-chip">Secure payouts</span></div><div class="balance-banner"><div><small>Available balance</small><strong>$0.00</strong></div><span>Minimum payout $5.00</span></div><div class="grid two"><section class="card"><div class="card-head"><h2>Request a payout</h2><span class="status pending">Not eligible</span></div><form class="form" data-demo-form="Your payout request has been saved for review."><div class="field"><label>Payout method</label><select><option>PayPal</option><option>Bitcoin</option><option>Bank transfer</option></select></div><div class="field"><label>Payment account</label><input required placeholder="Your PayPal email or wallet address"></div><div class="field"><label>Amount</label><input required type="number" min="5" placeholder="5.00"></div><button class="btn full">Request payout</button></form></section><section class="card"><div class="card-head"><h2>Payout details</h2><span>ⓘ</span></div><div class="notice">Complete offers and reach the minimum balance to unlock your first payout.</div><div class="steps" style="margin-top:18px"><div class="step"><span class="step-num">1</span><div><b>Earn rewards</b><small>Finish an offer from the earning area.</small></div></div><div class="step"><span class="step-num">2</span><div><b>Reach $5.00</b><small>Your balance becomes available.</small></div></div><div class="step"><span class="step-num">3</span><div><b>Choose a method</b><small>Requests are reviewed before processing.</small></div></div></div></section></div></main><div id="toast" class="toast"></div><script src="../portal.js"></script><script>document.write(BeInCash.nav('withdraw'))</script></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cash out | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../dashboard.html"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Cash out</h1><p>Choose a payout method and withdraw your available balance.</p></div>
+        <span class="date-chip">Secure payouts</span>
+      </div>
+      <div class="balance-banner">
+        <div><small>Available balance</small><strong data-balance>$0.00</strong></div>
+        <div style="text-align:right"><small>Holding balance</small><strong data-balance-pending style="font-size:18px;margin-top:2px">$0.00</strong></div>
+        <span>Minimum payout <b data-min-withdrawal>$5.00</b></span>
+      </div>
+      <div class="grid two">
+        <section class="card">
+          <div class="card-head"><h2>Request a payout</h2><span id="payout-status" class="status pending">Not eligible</span></div>
+          <form class="form" id="payout-form" data-demo-form="Your payout request has been saved for review.">
+            <div class="field">
+              <label for="method">Payout method</label>
+              <select id="method" name="method">
+                <option value="paypal">PayPal</option>
+                <option value="bitcoin">Bitcoin</option>
+                <option value="bank">Bank transfer</option>
+                <option value="giftcard">Gift card</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="account">Payment account</label>
+              <input id="account" name="account" type="text" required placeholder="Your PayPal email or wallet address">
+            </div>
+            <div class="field">
+              <label for="amount">Amount (USD)</label>
+              <input id="amount" name="amount" type="number" min="5" step="0.01" required placeholder="5.00">
+            </div>
+            <button class="btn full" type="submit">Request payout</button>
+            <div class="form-ok" id="payout-ok" hidden></div>
+          </form>
+          <p class="mini-note" style="margin-top:12px">Requests are reserved from your available balance immediately and reviewed by our team. Approved payouts are marked as paid once the transfer is sent.</p>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Payout details</h2><span>ⓘ</span></div>
+          <div class="notice">Complete offers and reach the minimum balance to unlock your first payout.</div>
+          <div class="steps" style="margin-top:18px">
+            <div class="step"><span class="step-num">1</span><div><b>Earn rewards</b><small>Finish an offer from the earning area.</small></div></div>
+            <div class="step"><span class="step-num">2</span><div><b>Reach <span data-min-withdrawal>$5.00</span></b><small>Your balance becomes available for payout.</small></div></div>
+            <div class="step"><span class="step-num">3</span><div><b>Choose a method</b><small>Requests are reviewed before processing.</small></div></div>
+            <div class="step"><span class="step-num">4</span><div><b>Get paid</b><small>Once marked as paid, the payout appears in your transactions.</small></div></div>
+          </div>
+        </section>
+      </div>
+      <section class="card" style="margin-top:17px">
+        <div class="card-head"><h2>Payout history</h2><span class="muted">Latest activity</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>DATE</th><th>METHOD</th><th>ACCOUNT</th><th>AMOUNT</th><th>STATUS</th></tr></thead>
+            <tbody id="payout-history"><tr><td colspan="5" class="empty">Loading payout history…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../portal-api.js"></script>
+    <script src="../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+
+        const form = document.getElementById('payout-form');
+        const statusEl = document.getElementById('payout-status');
+        const okEl = document.getElementById('payout-ok');
+        const minCents = BC.S.minWithdrawalCents || 500;
+        document.querySelectorAll('[data-min-withdrawal]').forEach((el) => { el.textContent = BC.money(minCents); });
+        document.getElementById('amount').min = (minCents / 100).toFixed(2);
+
+        const paintStatus = () => {
+          const available = BC.S.balance?.available_cents || 0;
+          if (!BC.isLive()) {
+            statusEl.className = 'status pending';
+            statusEl.textContent = 'Preview';
+            return;
+          }
+          if (available >= minCents) {
+            statusEl.className = 'status completed';
+            statusEl.textContent = 'Eligible';
+          } else {
+            statusEl.className = 'status pending';
+            statusEl.textContent = 'Below minimum';
+          }
+        };
+
+        const loadHistory = async () => {
+          const body = document.getElementById('payout-history');
+          if (!BC.isLive()) {
+            body.innerHTML = '<tr><td colspan="5" class="empty">No payout requests yet. Connect the live server to withdraw real balances.</td></tr>';
+            return;
+          }
+          try {
+            const res = await BC.api('/withdrawals');
+            body.innerHTML = res.withdrawals.length
+              ? res.withdrawals.map((w) => `<tr>
+                  <td class="muted">${BC.escape(BC.fmtDateTime(w.date))}</td>
+                  <td class="strong" style="text-transform:capitalize">${BC.escape(w.method)}</td>
+                  <td class="mono">${BC.escape(w.account)}</td>
+                  <td class="strong">${BC.escape(w.amount)}</td>
+                  <td>${BC.statusPill(w.status)}</td>
+                </tr>`).join('')
+              : BC.emptyRow(5, 'No payout requests yet.');
+          } catch (error) {
+            body.innerHTML = BC.emptyRow(5, error.message || 'Could not load payout history.');
+          }
+        };
+
+        form.addEventListener('submit', async (event) => {
+          if (!BC.isLive()) return; // handled by shared preview handler
+          event.preventDefault();
+          BC.clearError(form);
+          okEl.hidden = true;
+          const method = document.getElementById('method').value;
+          const account = document.getElementById('account').value.trim();
+          const dollars = Number(document.getElementById('amount').value);
+          const cents = Math.round(dollars * 100);
+          if (!account || account.length < 3) return BC.showError(form, 'Enter your payout account details.');
+          if (!Number.isFinite(dollars) || cents < minCents) return BC.showError(form, `The minimum payout is ${BC.money(minCents)}.`);
+          if (cents > (BC.S.balance?.available_cents || 0)) return BC.showError(form, 'Your available balance is not enough for this payout.');
+          const button = form.querySelector('button[type="submit"]');
+          BC.setLoading(button, true, 'Submitting…');
+          try {
+            await BC.api('/withdrawals', { method: 'POST', body: { method, account, amountCents: cents } });
+            await BC.refresh();
+            BC.setShell();
+            paintStatus();
+            okEl.hidden = false;
+            okEl.textContent = 'Payout request submitted. You can track its status below.';
+            form.reset();
+            BC.toast('Payout request submitted');
+            await loadHistory();
+          } catch (error) {
+            BC.showError(form, error.message || 'Could not submit the payout request.');
+          } finally {
+            BC.setLoading(button, false);
+          }
+        });
+
+        paintStatus();
+        await loadHistory();
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('withdraw'));</script>
+  </div>
+</body>
+</html>
