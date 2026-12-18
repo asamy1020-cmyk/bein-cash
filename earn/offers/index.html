@@ -1,1 +1,133 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offers | bein cash</title><link rel="stylesheet" href="../../portal.css"></head><body><div class="shell"><header class="topbar"><a class="brand" href="../../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a><div class="top-actions"><a class="wallet" href="../../cashout/">▣ $0.00</a><a class="avatar-button" href="../../profile/">A</a></div></header><main class="layout"><div class="page-head"><div><h1>All offers</h1><p>Pick an offer, complete the steps, and earn rewards.</p></div><span class="date-chip">Updated today</span></div><div class="filters"><button class="filter active" data-demo="Showing all offers">All offers</button><button class="filter" data-demo="Games filter selected">Games</button><button class="filter" data-demo="Surveys filter selected">Surveys</button><button class="filter" data-demo="Apps filter selected">Apps</button></div><div class="offer-cards"><article class="offer-card"><div class="offer-icon">✦</div><h3>Mini Games - iOS - US - LV15</h3><small>AdsWedMedia · 15 completions</small><div class="offer-bottom"><span class="reward">1.4k pts</span><a class="btn soft" href="../../login/" data-demo="Sign in to start this offer">View offer</a></div></article><article class="offer-card"><div class="offer-icon">◈</div><h3>Pogo - iOS, US, CPE</h3><small>AdsWedMedia · 9 completions</small><div class="offer-bottom"><span class="reward">1.9k pts</span><a class="btn soft" href="../../login/" data-demo="Sign in to start this offer">View offer</a></div></article><article class="offer-card"><div class="offer-icon">♢</div><h3>Magic Tiles 3</h3><small>Upwall · 8 completions</small><div class="offer-bottom"><span class="reward">1k pts</span><a class="btn soft" href="../../login/" data-demo="Sign in to start this offer">View offer</a></div></article><article class="offer-card"><div class="offer-icon">✦</div><h3>Cash Advance &amp; Credit</h3><small>AdsWedMedia · 6 completions</small><div class="offer-bottom"><span class="reward">875 pts</span><a class="btn soft" href="../../login/" data-demo="Sign in to start this offer">View offer</a></div></article><article class="offer-card"><div class="offer-icon">◈</div><h3>Pampers Registration</h3><small>Gemiad · 6 completions</small><div class="offer-bottom"><span class="reward">216 pts</span><a class="btn soft" href="../../login/" data-demo="Sign in to start this offer">View offer</a></div></article><article class="offer-card"><div class="offer-icon">♢</div><h3>Emily: AI Girlfriend Chat</h3><small>Gemiad · 5 completions</small><div class="offer-bottom"><span class="reward">360 pts</span><a class="btn soft" href="../../login/" data-demo="Sign in to start this offer">View offer</a></div></article></div></main><div id="toast" class="toast"></div><script src="../../portal.js"></script><script>document.write(BeInCash.nav('earning'))</script></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Offers | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../../cashout/"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>All offers</h1><p>Pick an offer, complete the steps, and earn rewards. Rewards are credited after verification.</p></div>
+        <span class="date-chip" id="offer-count">Loading…</span>
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter active" type="button" data-category="all">All offers</button>
+        <button class="filter" type="button" data-category="apps">Apps</button>
+        <button class="filter" type="button" data-category="games">Games</button>
+        <button class="filter" type="button" data-category="surveys">Surveys</button>
+        <button class="filter" type="button" data-category="top">High reward</button>
+      </div>
+      <div class="offer-cards" id="offers"><p class="loading">Loading offers…</p></div>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../../portal-api.js"></script>
+    <script src="../../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        const B = window.BeInCash;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+
+        let category = 'all';
+        let liveOffers = [];
+        const icons = ['✦', '◈', '♢'];
+        const wanted = new URLSearchParams(location.search).get('category');
+        if (['apps', 'games', 'surveys', 'top'].includes(wanted)) {
+          category = wanted;
+          document.querySelectorAll('#filters .filter').forEach((b) => b.classList.toggle('active', b.dataset.category === category));
+        }
+
+        const card = (offer, index) => {
+          const status = offer.mine === 'pending' ? '<div class="mine">Pending review — reward will be credited after approval</div>' : '';
+          const action = BC.isLive()
+            ? offer.mine === 'pending'
+              ? '<button class="btn soft" type="button" disabled>Pending review</button>'
+              : `<button class="btn" type="button" data-start="${offer.id}">${offer.mine === 'approved' ? 'Start again' : 'Start offer'}</button>`
+            : '<a class="btn soft" href="../../register/" data-demo="Preview mode: sign up to start this offer">View offer</a>';
+          return `<article class="offer-card">
+            <div class="offer-icon">${icons[index % icons.length]}</div>
+            <h3>${BC.escape(offer.title)}</h3>
+            <small>${BC.escape(offer.provider)} · ${BC.escape(offer.categoryLabel)}</small>
+            ${offer.description ? `<p>${BC.escape(offer.description)}</p>` : ''}
+            ${status}
+            <div class="offer-bottom"><div><span class="reward">${BC.escape(offer.reward)}</span><br><small>${offer.completions ? BC.escape(offer.completions) + ' completions' : 'New offer'}</small></div>${action}</div>
+          </article>`;
+        };
+
+        const paint = () => {
+          const grid = document.getElementById('offers');
+          let list = BC.isLive()
+            ? liveOffers.filter((o) => category === 'all' || category === 'top' || o.category === category)
+            : B.offers.map((o) => ({ title: o[0], provider: o[1], categoryLabel: o[2], reward: o[3], description: '', completions: 0, mine: null }));
+          if (category === 'top') list = [...list].sort((a, b) => (b.rewardCents || 0) - (a.rewardCents || 0)).slice(0, 4);
+          document.getElementById('offer-count').textContent = `${list.length} ${list.length === 1 ? 'offer' : 'offers'}`;
+          grid.innerHTML = list.length ? list.map(card).join('') : '<p class="loading">No offers in this category right now.</p>';
+        };
+
+        const load = async () => {
+          const res = await BC.api('/offers');
+          liveOffers = res.offers.map((o) => ({
+            ...o,
+            categoryLabel: o.category.charAt(0).toUpperCase() + o.category.slice(1),
+          }));
+          paint();
+        };
+
+        document.getElementById('filters').addEventListener('click', (event) => {
+          const button = event.target.closest('[data-category]');
+          if (!button) return;
+          category = button.dataset.category;
+          document.querySelectorAll('#filters .filter').forEach((b) => b.classList.toggle('active', b === button));
+          paint();
+        });
+
+        document.getElementById('offers').addEventListener('click', async (event) => {
+          const button = event.target.closest('[data-start]');
+          if (!button) return;
+          const offer = liveOffers.find((o) => String(o.id) === button.dataset.start);
+          if (!offer) return;
+          BC.setLoading(button, true, 'Starting…');
+          try {
+            const result = await BC.api(`/offers/${offer.id}/start`, { method: 'POST', body: {} });
+            BC.toast(result.message || 'Offer started');
+            if (result.redirectUrl) window.open(result.redirectUrl, '_blank', 'noopener');
+            await BC.refresh();
+            BC.setShell();
+            await load();
+          } catch (error) {
+            BC.toast(error.message || 'Could not start the offer');
+            BC.setLoading(button, false);
+          }
+        });
+
+        if (BC.isLive()) {
+          try {
+            await load();
+          } catch (error) {
+            BC.toast(error.message || 'Could not load offers');
+          }
+        } else {
+          paint();
+        }
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('earning'));</script>
+  </div>
+</body>
+</html>
