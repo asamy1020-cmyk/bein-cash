@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Support | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../cashout/"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Support</h1><p>Questions about an offer, a payout, or your account? Send us a message.</p></div>
+        <span class="date-chip">We reply by email</span>
+      </div>
+      <div class="grid two">
+        <section class="card">
+          <div class="card-head"><h2>Open a support ticket</h2><span>✉</span></div>
+          <form class="form" id="ticket-form" data-demo-form="Your support ticket has been submitted.">
+            <div class="field">
+              <label for="subject">Subject</label>
+              <select id="subject" name="subject">
+                <option>Payout question</option>
+                <option>Offer not credited</option>
+                <option>Account access</option>
+                <option>Referral commission</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="message">Message</label>
+              <textarea id="message" name="message" minlength="10" maxlength="2000" required placeholder="Describe your issue in detail. Include offer names or payout IDs when relevant."></textarea>
+            </div>
+            <button class="btn" type="submit">Submit ticket</button>
+            <div class="form-ok" id="ticket-ok" hidden>Your ticket has been received. We will reply to your account email.</div>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Frequently asked questions</h2><span class="muted">Quick answers</span></div>
+          <div class="steps">
+            <div class="step"><span class="step-num">$</span><div><b>When are payouts processed?</b><small>Requests are reviewed in order. PayPal and crypto payouts are usually handled within 24–48 hours after approval.</small></div></div>
+            <div class="step"><span class="step-num">⏱</span><div><b>Why is my offer still pending?</b><small>Offers are verified before rewards are credited. You can follow the status on the Offers page and in Transactions.</small></div></div>
+            <div class="step"><span class="step-num">↗</span><div><b>How do referral commissions work?</b><small>You earn 5% of every approved reward completed by friends who joined with your link, for life.</small></div></div>
+            <div class="step"><span class="step-num">✦</span><div><b>What is the minimum payout?</b><small>The minimum payout is <span data-min-withdrawal>$5.00</span>. You can request a payout from the Cash out page.</small></div></div>
+          </div>
+          <a class="btn soft" style="margin-top:16px" href="../cashout/">Go to Cash out</a>
+        </section>
+      </div>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../portal-api.js"></script>
+    <script src="../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+        document.querySelectorAll('[data-min-withdrawal]').forEach((el) => {
+          el.textContent = BC.money(BC.S.minWithdrawalCents || 500);
+        });
+        const form = document.getElementById('ticket-form');
+        const okEl = document.getElementById('ticket-ok');
+        form.addEventListener('submit', async (event) => {
+          if (!BC.isLive()) return; // shared preview handler
+          event.preventDefault();
+          BC.clearError(form);
+          okEl.hidden = true;
+          const subject = document.getElementById('subject').value;
+          const message = document.getElementById('message').value.trim();
+          if (message.length < 10) return BC.showError(form, 'Please enter at least 10 characters.');
+          const button = form.querySelector('button[type="submit"]');
+          BC.setLoading(button, true, 'Sending…');
+          try {
+            const res = await BC.api('/support/tickets', { method: 'POST', body: { subject, message } });
+            form.reset();
+            okEl.hidden = false;
+            okEl.textContent = `Ticket #${res.ticket.id} received. We will reply to your account email.`;
+            BC.toast('Support ticket submitted');
+          } catch (error) {
+            BC.showError(form, error.message || 'Could not submit your ticket.');
+          } finally {
+            BC.setLoading(button, false);
+          }
+        });
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('overview'));</script>
+  </div>
+</body>
+</html>
