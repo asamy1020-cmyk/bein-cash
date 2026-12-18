@@ -89,7 +89,7 @@ export function createApi(db) {
       String(ctx.req.headers['user-agent'] || '').slice(0, 300),
     );
     ctx.setCookie(
-      serializeCookie(SESSION_COOKIE, token, { maxAge: SESSION_DAYS * 86400, secure: ctx.secure }),
+      serializeCookie(SESSION_COOKIE, token, { maxAge: SESSION_DAYS * 86400, secure: ctx.secure, sameSite: 'None' }),
     );
   }
 
@@ -208,7 +208,7 @@ export function createApi(db) {
     if (cookies[SESSION_COOKIE]) {
       db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(cookies[SESSION_COOKIE]));
     }
-    ctx.setCookie(serializeCookie(SESSION_COOKIE, '', { maxAge: 0, secure: ctx.secure }));
+    ctx.setCookie(serializeCookie(SESSION_COOKIE, '', { maxAge: 0, secure: ctx.secure, sameSite: 'None' }));
     return { body: { ok: true } };
   });
 
