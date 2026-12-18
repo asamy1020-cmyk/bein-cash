@@ -112,6 +112,10 @@
     return state.mode === 'live' ? '/' + clean : basePrefix() + clean;
   }
 
+  function navigate(path) {
+    location.href = url(path);
+  }
+
   function demoBadge() {
     if (document.querySelector('.demo-badge')) return;
     const badge = document.createElement('div');
@@ -303,6 +307,7 @@
     page,
     isLive,
     url,
+    navigate,
     toast,
     money,
     fmtDate,
