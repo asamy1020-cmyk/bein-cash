@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: bein-cash
+    runtime: node
+    plan: starter
+    buildCommand: ""
+    startCommand: node server/src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /var/data/bein-cash.db
+      - key: ADMIN_EMAIL
+        value: admin@beincash.local
+      - key: ADMIN_PASSWORD
+        sync: false
+    disk:
+      name: bein-cash-data
+      mountPath: /var/data
+      sizeGB: 1
