@@ -1,1 +1,77 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log in | bein cash</title><link rel="stylesheet" href="../portal.css"></head><body><main class="auth-page"><section class="auth-card"><a class="brand" href="../index.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a><h1>Welcome back</h1><p>Log in to manage your earnings and offers.</p><form class="form" data-demo-form="Demo login accepted. Connect a backend to enable real authentication."><div class="field"><label>Email address</label><input required type="email" placeholder="you@example.com"></div><div class="field"><label>Password</label><input required type="password" placeholder="Your password"></div><div style="display:flex;justify-content:flex-end"><a href="#" class="muted" data-demo="Password reset is ready">Forgot password?</a></div><button class="btn full">Log in</button></form><div class="auth-links">New to bein cash? <a href="../register/">Create an account</a></div></section></main><div id="toast" class="toast"></div><script src="../portal.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Log in | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <main class="auth-page">
+    <section class="auth-card">
+      <a class="brand" href="../index.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <h1>Welcome back</h1>
+      <p>Log in to manage your earnings, offers, and payouts.</p>
+      <form class="form" id="login-form" novalidate>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
+        </div>
+        <div style="display:flex;justify-content:flex-end">
+          <a href="#" class="muted" style="font-size:11px" data-demo="Password reset is not enabled yet. Contact support for help." data-live-message="Password reset is not enabled yet. Contact support for help.">Forgot password?</a>
+        </div>
+        <button class="btn full" type="submit">Log in</button>
+      </form>
+      <div class="auth-links">New to bein cash? <a href="../register/">Create an account</a></div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="../portal-api.js"></script>
+  <script src="../portal.js"></script>
+  <script>
+    (async () => {
+      const BC = window.BC;
+      await BC.boot();
+      const form = document.getElementById('login-form');
+      const params = new URLSearchParams(location.search);
+      const rawNext = params.get('next') || '';
+      const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
+
+      if (BC.isLive() && BC.S.user) {
+        location.replace('/dashboard.html');
+        return;
+      }
+      if (params.get('registered')) BC.toast('Account created. You can log in now.');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        BC.clearError(form);
+        const email = form.email.value.trim();
+        const password = form.password.value;
+        if (!email || !password) return BC.showError(form, 'Enter your email and password.');
+        if (!BC.isLive()) {
+          BC.toast('Preview mode: opening the demo dashboard');
+          setTimeout(() => { location.href = BC.url(next || 'dashboard.html'); }, 350);
+          return;
+        }
+        const button = form.querySelector('button[type="submit"]');
+        BC.setLoading(button, true, 'Signing in…');
+        try {
+          await BC.api('/auth/login', { method: 'POST', body: { email, password } });
+          location.href = next || '/dashboard.html';
+        } catch (error) {
+          BC.showError(form, error.message);
+          BC.setLoading(button, false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
