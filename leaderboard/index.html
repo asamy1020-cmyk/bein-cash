@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Leaderboard | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="../dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <div class="top-actions">
+        <a class="wallet" href="../cashout/"><span>▣</span> <strong data-balance>$0.00</strong></a>
+        <button class="bell" type="button" data-demo="You have no new notifications" data-live-message="You have no new notifications" aria-label="Notifications">♧</button>
+        <a class="avatar-button" href="../profile/" data-user-initial aria-label="Profile">A</a>
+      </div>
+    </header>
+    <main class="layout">
+      <div class="page-head">
+        <div><h1>Leaderboard</h1><p>Top earners in the bein cash community. Names are partially hidden for privacy.</p></div>
+        <span class="date-chip">Top 10</span>
+      </div>
+      <section class="card">
+        <div class="card-head"><h2>Highest lifetime earnings</h2><span class="muted">All time</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>RANK</th><th>MEMBER</th><th>LIFETIME EARNINGS</th></tr></thead>
+            <tbody id="leader-body"><tr><td colspan="3" class="empty">Loading leaderboard…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" style="margin-top:17px">
+        <div class="card-head"><h2>Want to climb the board?</h2><span class="muted">Tips</span></div>
+        <div class="steps">
+          <div class="step"><span class="step-num">1</span><div><b>Complete offers daily</b><small>New offers from partners are added regularly.</small></div></div>
+          <div class="step"><span class="step-num">2</span><div><b>Invite friends</b><small>Earn 5% lifetime commission on their rewards.</small></div></div>
+          <div class="step"><span class="step-num">3</span><div><b>Keep your streak</b><small>Stay active and unlock milestones in Rewards.</small></div></div>
+        </div>
+        <a class="btn" style="margin-top:16px" href="../earn/offers/">Start earning</a>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="../portal-api.js"></script>
+    <script src="../portal.js"></script>
+    <script>
+      (async () => {
+        const BC = window.BC;
+        await BC.boot();
+        if (!BC.guard()) return;
+        BC.setShell();
+        const body = document.getElementById('leader-body');
+        const paint = (leaders) => {
+          body.innerHTML = leaders.length
+            ? leaders.map((l) => `<tr>
+                <td class="strong">${l.rank === 1 ? '🥇' : l.rank === 2 ? '🥈' : l.rank === 3 ? '🥉' : '#' + l.rank}</td>
+                <td>${BC.escape(l.name)}</td>
+                <td class="strong" style="color:#3a9d62">${BC.escape(l.earned)}</td>
+              </tr>`).join('')
+            : BC.emptyRow(3, 'No earners yet. Complete your first verified offer to appear here.');
+        };
+        if (!BC.isLive()) {
+          paint([]);
+          return;
+        }
+        try {
+          const res = await BC.api('/leaderboard');
+          paint(res.leaders || []);
+        } catch (error) {
+          body.innerHTML = BC.emptyRow(3, error.message || 'Could not load leaderboard.');
+        }
+      })();
+    </script>
+    <script>document.write(BeInCash.nav('overview'));</script>
+  </div>
+</body>
+</html>
