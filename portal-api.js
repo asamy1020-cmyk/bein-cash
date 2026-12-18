@@ -12,11 +12,14 @@
     referralRate: 0.05,
   };
 
+  const LIVE_API_ORIGIN = 'https://bein-cash-production.up.railway.app';
+  const apiOrigin = () => /\.github\.io$/i.test(location.hostname) ? LIVE_API_ORIGIN : '';
+
   async function api(path, options = {}) {
-    const response = await fetch('/api' + path, {
+    const response = await fetch(apiOrigin() + '/api' + path, {
       method: options.method || 'GET',
       headers: options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      credentials: 'same-origin',
+      credentials: 'include',
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
     let data = null;
@@ -121,14 +124,12 @@
   async function boot() {
     state.ready = (async () => {
       const onGithubPages = /\.github\.io$/i.test(location.hostname);
-      if (!onGithubPages) {
-        try {
-          const response = await fetch('/api/health', { credentials: 'same-origin' });
+      try {
+          const response = await fetch(apiOrigin() + '/api/health', { credentials: 'include' });
           const data = response.ok ? await response.json() : null;
           if (data && data.ok) state.mode = 'live';
-        } catch {
-          state.mode = 'demo';
-        }
+      } catch {
+        state.mode = 'demo';
       }
       document.documentElement.dataset.mode = state.mode;
       if (state.mode === 'live') {
