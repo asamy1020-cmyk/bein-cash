@@ -21,7 +21,7 @@
     </header>
     <main class="layout">
       <div class="page-head">
-        <div><h1>Admin panel</h1><p>Review payouts, approve completions, and manage your offer wall partners.</p></div>
+        <div><h1>Admin panel</h1><p>Review payouts, configure withdrawal methods, and manage your offer wall partners.</p></div>
         <button class="btn soft" type="button" id="refresh-admin">↻ Refresh</button>
       </div>
       <div class="notice" id="admin-note" hidden></div>
@@ -59,6 +59,45 @@
       </section>
 
       <section class="admin-section" id="tab-withdrawals" hidden>
+        <div class="grid two" style="margin-bottom:17px">
+          <section class="card">
+            <div class="card-head"><h2>Add withdrawal method</h2><span class="muted" id="withdrawal-method-form-mode">New</span></div>
+            <form class="form" id="withdrawal-method-form">
+              <input type="hidden" id="withdrawal-method-id">
+              <div class="grid two" style="gap:12px">
+                <div class="field"><label for="withdrawal-method-name">Method name</label><input id="withdrawal-method-name" required placeholder="e.g. PayPal"></div>
+                <div class="field"><label for="withdrawal-method-slug">Method key</label><input id="withdrawal-method-slug" placeholder="paypal (auto-generated)"></div>
+              </div>
+              <div class="grid two" style="gap:12px">
+                <div class="field"><label for="withdrawal-method-min">Minimum withdrawal (USD)</label><input id="withdrawal-method-min" type="number" min="0.01" step="0.01" value="5.00" required></div>
+                <div class="field"><label for="withdrawal-method-sort">Display order</label><input id="withdrawal-method-sort" type="number" step="1" value="50"></div>
+              </div>
+              <div class="grid two" style="gap:12px">
+                <div class="field"><label for="withdrawal-method-label">Account field label</label><input id="withdrawal-method-label" required placeholder="PayPal email"></div>
+                <div class="field"><label for="withdrawal-method-placeholder">Account placeholder</label><input id="withdrawal-method-placeholder" placeholder="you@example.com"></div>
+              </div>
+              <div class="grid two" style="gap:12px">
+                <div class="field"><label for="withdrawal-method-icon">Icon</label><input id="withdrawal-method-icon" maxlength="4" placeholder="▣"></div>
+                <div class="field"><label for="withdrawal-method-description">Description</label><input id="withdrawal-method-description" placeholder="Shown to members on Cash out."></div>
+              </div>
+              <label style="display:flex;gap:8px;align-items:center;font-size:11px;font-weight:700"><input id="withdrawal-method-enabled" type="checkbox" checked style="width:auto"> Enabled on member Cash out page</label>
+              <div class="btn-row">
+                <button class="btn" type="submit" id="withdrawal-method-submit">Add method</button>
+                <button class="btn soft" type="button" id="withdrawal-method-cancel" hidden>Cancel edit</button>
+              </div>
+            </form>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Withdrawal methods</h2><span class="muted" id="withdrawal-method-count">0 active</span></div>
+            <div class="table-wrap">
+              <table class="table" style="min-width:0">
+                <thead><tr><th>METHOD</th><th>MINIMUM</th><th>STATUS</th><th>ACTION</th></tr></thead>
+                <tbody id="withdrawal-methods-body"><tr><td colspan="4" class="empty">Loading withdrawal methods…</td></tr></tbody>
+              </table>
+            </div>
+            <p class="mini-note" style="margin-top:12px">Enabled methods appear automatically on the member Cash out page. The selected method's minimum is enforced by the server.</p>
+          </section>
+        </div>
         <section class="card">
           <div class="card-head">
             <h2>Payout requests</h2>
@@ -222,15 +261,15 @@
       if (!BC.adminGuard()) return;
       BC.setShell();
 
-       const data = { stats: null, withdrawals: [], completions: [], users: [], tickets: [], offerwalls: [] };
+       const data = { stats: null, withdrawals: [], withdrawalMethods: [], completions: [], users: [], tickets: [], offerwalls: [] };
       const $ = (id) => document.getElementById(id);
 
       if (!BC.isLive()) {
         const note = $('admin-note');
         note.hidden = false;
         note.textContent = 'Preview mode: the admin panel connects to the live Node backend. Start the server (see server/README) and log in with an administrator account to approve payouts and offers.';
-         ['wd-body', 'comp-body', 'users-body', 'providers-body'].forEach((id) => {
-          $(id).innerHTML = BC.emptyRow(id === 'offers-body' || id === 'providers-body' ? 4 : 8, 'Live server required to load this data.');
+          ['wd-body', 'withdrawal-methods-body', 'comp-body', 'users-body', 'providers-body'].forEach((id) => {
+           $(id).innerHTML = BC.emptyRow(id === 'withdrawal-methods-body' || id === 'providers-body' ? 4 : 8, 'Live server required to load this data.');
         });
         $('tickets-body').innerHTML = '<p class="loading">Live server required to load support tickets.</p>';
         return;
@@ -257,6 +296,56 @@
         $('st-tickets').textContent = s.openTickets ?? 0;
         $('badge-wd').textContent = s.pendingWithdrawals ? `(${s.pendingWithdrawals})` : '';
         $('badge-comp').textContent = s.pendingCompletions ? `(${s.pendingCompletions})` : '';
+      };
+
+      const resetWithdrawalMethodForm = () => {
+        $('withdrawal-method-form').reset();
+        $('withdrawal-method-id').value = '';
+        $('withdrawal-method-slug').disabled = false;
+        $('withdrawal-method-min').value = '5.00';
+        $('withdrawal-method-sort').value = '50';
+        $('withdrawal-method-label').value = 'Payment account';
+        $('withdrawal-method-icon').value = '▣';
+        $('withdrawal-method-enabled').checked = true;
+        $('withdrawal-method-form-mode').textContent = 'New';
+        $('withdrawal-method-submit').textContent = 'Add method';
+        $('withdrawal-method-cancel').hidden = true;
+      };
+
+      const startWithdrawalMethodEdit = (id) => {
+        const method = data.withdrawalMethods.find((item) => String(item.id) === String(id));
+        if (!method) return;
+        $('withdrawal-method-id').value = method.id;
+        $('withdrawal-method-name').value = method.name || '';
+        $('withdrawal-method-slug').value = method.slug || '';
+        $('withdrawal-method-slug').disabled = false;
+        $('withdrawal-method-min').value = (Number(method.minCents || 0) / 100).toFixed(2);
+        $('withdrawal-method-sort').value = method.sortOrder ?? 0;
+        $('withdrawal-method-label').value = method.accountLabel || 'Payment account';
+        $('withdrawal-method-placeholder').value = method.accountPlaceholder || '';
+        $('withdrawal-method-icon').value = method.icon || '▣';
+        $('withdrawal-method-description').value = method.description || '';
+        $('withdrawal-method-enabled').checked = Boolean(method.enabled);
+        $('withdrawal-method-form-mode').textContent = `Editing #${method.id}`;
+        $('withdrawal-method-submit').textContent = 'Save changes';
+        $('withdrawal-method-cancel').hidden = false;
+        $('withdrawal-method-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      const paintWithdrawalMethods = () => {
+        const rows = data.withdrawalMethods;
+        $('withdrawal-method-count').textContent = `${rows.filter((method) => method.enabled).length} active`;
+        $('withdrawal-methods-body').innerHTML = rows.length
+          ? rows.map((method) => `<tr>
+              <td><span class="strong">${BC.escape(method.name)}</span><br><small class="muted">${BC.escape(method.slug)}</small></td>
+              <td class="strong">${BC.escape(method.min)}</td>
+              <td>${BC.statusPill(method.enabled ? 'active' : 'disabled')}</td>
+              <td><div class="btn-row">
+                <button class="btn soft sm" type="button" data-action="withdrawal-method-edit" data-id="${method.id}">Edit</button>
+                <button class="btn soft sm" type="button" data-action="withdrawal-method-toggle" data-id="${method.id}" data-enabled="${method.enabled ? '0' : '1'}">${method.enabled ? 'Disable' : 'Enable'}</button>
+              </div></td>
+            </tr>`).join('')
+          : BC.emptyRow(4, 'No withdrawal methods configured yet.');
       };
 
       const paintWithdrawals = () => {
@@ -535,22 +624,25 @@
 
       const loadAll = async (query = '') => {
         try {
-           const [stats, withdrawals, completions, users, tickets, offerwalls] = await Promise.all([
-            BC.api('/admin/stats'),
-            BC.api('/admin/withdrawals'),
-            BC.api('/admin/completions'),
+           const [stats, withdrawals, withdrawalMethods, completions, users, tickets, offerwalls] = await Promise.all([
+             BC.api('/admin/stats'),
+             BC.api('/admin/withdrawals'),
+             BC.api('/admin/withdrawal-methods'),
+             BC.api('/admin/completions'),
             BC.api('/admin/users' + (query ? `?q=${encodeURIComponent(query)}` : '')),
              BC.api('/admin/tickets'),
             BC.api('/admin/offerwalls'),
           ]);
-          data.stats = stats.stats;
-          data.withdrawals = withdrawals.withdrawals;
-          data.completions = completions.completions;
+           data.stats = stats.stats;
+           data.withdrawals = withdrawals.withdrawals;
+           data.withdrawalMethods = withdrawalMethods.methods || [];
+           data.completions = completions.completions;
           data.users = users.users;
            data.tickets = tickets.tickets;
           data.offerwalls = offerwalls.offerwalls || [];
-          paintStats();
-          paintWithdrawals();
+           paintStats();
+           paintWithdrawalMethods();
+           paintWithdrawals();
           paintCompletions();
           paintUsers();
            paintTickets();
@@ -585,6 +677,18 @@
           if (note === null) return;
           runAction(`/admin/withdrawals/${id}/reject`, { note }, `Payout #${id} rejected and refunded`);
         }
+        if (action === 'withdrawal-method-edit') startWithdrawalMethodEdit(id);
+        if (action === 'withdrawal-method-toggle') {
+          const method = data.withdrawalMethods.find((item) => String(item.id) === String(id));
+          if (method) {
+            runAction(
+              `/admin/withdrawal-methods/${id}`,
+              { enabled: button.dataset.enabled === '1' },
+              `${method.name} ${button.dataset.enabled === '1' ? 'enabled' : 'disabled'}`,
+              'PATCH',
+            );
+          }
+        }
         if (action === 'comp-approve') runAction(`/admin/completions/${id}/approve`, {}, `Completion #${id} approved`);
         if (action === 'comp-reject') runAction(`/admin/completions/${id}/reject`, {}, `Completion #${id} rejected`);
         if (action === 'user-status') runAction(`/admin/users/${id}/status`, { status: button.dataset.status }, `User #${id} is now ${button.dataset.status}`);
@@ -604,18 +708,59 @@
       $('wd-filter').addEventListener('change', paintWithdrawals);
       $('comp-filter').addEventListener('change', paintCompletions);
 
-      $('user-search').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        await loadAll($('user-q').value.trim());
-      });
+       $('user-search').addEventListener('submit', async (event) => {
+         event.preventDefault();
+         await loadAll($('user-q').value.trim());
+       });
 
-      $('provider-type').addEventListener('change', () => {
+       $('withdrawal-method-cancel').addEventListener('click', () => resetWithdrawalMethodForm());
+
+       $('withdrawal-method-form').addEventListener('submit', async (event) => {
+         event.preventDefault();
+         const id = $('withdrawal-method-id').value;
+         const name = $('withdrawal-method-name').value.trim();
+         const minimum = Number($('withdrawal-method-min').value);
+         const minCents = Math.round(minimum * 100);
+         const sortOrder = Number($('withdrawal-method-sort').value || 0);
+         if (name.length < 2) return BC.toast('Enter a withdrawal method name');
+         if (!Number.isInteger(minCents) || minCents < 1) return BC.toast('Enter a valid minimum withdrawal');
+         if (!Number.isInteger(sortOrder)) return BC.toast('Enter a valid display order');
+         const payload = {
+           name,
+           slug: $('withdrawal-method-slug').value.trim(),
+           minCents,
+           sortOrder,
+           accountLabel: $('withdrawal-method-label').value.trim(),
+           accountPlaceholder: $('withdrawal-method-placeholder').value.trim(),
+           icon: $('withdrawal-method-icon').value.trim(),
+           description: $('withdrawal-method-description').value.trim(),
+           enabled: $('withdrawal-method-enabled').checked,
+         };
+         const button = $('withdrawal-method-submit');
+         BC.setLoading(button, true, id ? 'Saving…' : 'Adding…');
+         try {
+           await BC.api(id ? `/admin/withdrawal-methods/${id}` : '/admin/withdrawal-methods', {
+             method: id ? 'PATCH' : 'POST',
+             body: payload,
+           });
+           resetWithdrawalMethodForm();
+           BC.toast(id ? 'Withdrawal method updated' : 'Withdrawal method added');
+           await loadAll($('user-q').value.trim());
+         } catch (error) {
+           BC.toast(error.message || 'Could not save the withdrawal method');
+         } finally {
+           BC.setLoading(button, false);
+         }
+       });
+
+       $('provider-type').addEventListener('change', () => {
         if (providerEditing()) return;
         applyProviderPreset(true);
       });
 
       $('provider-cancel').addEventListener('click', () => {
-        resetProviderForm();
+       resetProviderForm();
+       resetWithdrawalMethodForm();
         showProviderCallback(null);
       });
 
