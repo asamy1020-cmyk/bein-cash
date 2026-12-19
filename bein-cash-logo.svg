@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 334 150" role="img" aria-labelledby="title">
+  <title id="title">bein cash</title>
+  <g fill="none" stroke="#602483" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="7" d="M4 4v69a41 41 0 1 0 41-41A41 41 0 0 0 4 73"/>
+    <path stroke-width="7" d="M176 96a42 42 0 1 1 5-23H96"/>
+    <path stroke-width="17" d="M195 37v72"/>
+    <path stroke-width="18" d="M218 109V61c0-15 5-24 16-24 8 0 12 6 18 15l34 50c6 9 11 12 18 12 13 0 19-9 19-23V37"/>
+  </g>
+  <g fill="none" stroke="#602483" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="square" transform="translate(193 128)">
+    <path d="M17 3C13-1 2-1 2 9s11 10 15 6M25 18 32 0l7 18M28 12h9M62 2C56-2 46 0 46 5c0 7 17 2 17 9 0 6-12 6-17 2M73 0v18M88 0v18M73 9h15"/>
+  </g>
+</svg>

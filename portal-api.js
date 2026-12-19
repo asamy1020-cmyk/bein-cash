@@ -2,6 +2,26 @@
    Uses the live Node backend when /api/health responds, otherwise falls back
    to a static preview so the GitHub Pages build keeps working. */
 (function () {
+  const base = new URL('.', document.currentScript.src);
+  const stylesheet = document.createElement('link');
+  stylesheet.rel = 'stylesheet';
+  stylesheet.href = new URL('site.css?v=3', base).href;
+  document.head.appendChild(stylesheet);
+  const favicon = document.createElement('link');
+  favicon.rel = 'icon';
+  favicon.type = 'image/svg+xml';
+  favicon.href = new URL('bein-cash-logo.svg', base).href;
+  document.head.appendChild(favicon);
+  window.BC_UI_READY = new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = new URL('site-ui.js?v=3', base).href;
+    script.onload = resolve;
+    script.onerror = resolve;
+    document.head.appendChild(script);
+  });
+})();
+
+(function () {
   const state = {
     mode: 'demo',
     user: null,
@@ -12,7 +32,7 @@
     referralRate: 0.05,
   };
 
-  const LIVE_API_ORIGIN = 'https://bein-cash-production.up.railway.app';
+  const LIVE_API_ORIGIN = 'https://beincoin-server-production.up.railway.app';
   const apiOrigin = () => /\.github\.io$/i.test(location.hostname) ? LIVE_API_ORIGIN : '';
   const adminSurface = /(?:^|\/)(?:admin\.html|admin-login)(?:\/|$)/i.test(location.pathname);
 
@@ -129,6 +149,7 @@
 
   async function boot() {
     state.ready = (async () => {
+      await window.BC_UI_READY;
       const onGithubPages = /\.github\.io$/i.test(location.hostname);
       try {
           const response = await fetch(apiOrigin() + '/api/health', { credentials: 'include' });
@@ -282,7 +303,7 @@
   function setLoading(button, loading, label) {
     if (!button) return;
     if (loading) {
-      button.dataset.label = button.textContent;
+      button.dataset.label = window.BC_I18N?.original(button) || button.textContent;
       button.textContent = label || 'Please wait…';
       button.disabled = true;
     } else {

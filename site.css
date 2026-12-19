@@ -1,0 +1,44 @@
+/* Shared branding, language control, and Arabic layout for every site page. */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap');
+
+.brand { flex-shrink: 0; letter-spacing: normal; }
+.brand .site-logo { display: block; width: 116px; height: 53px; object-fit: contain; }
+.brand-context { font-size: 11px; font-weight: 700; color: #858998; }
+.landing-brand { margin: 0 auto 22px; width: min(290px, 75vw); }
+.landing-brand .site-logo { width: 100%; height: auto; display: block; }
+.brand-heading { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.language-switch { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0; min-height: 36px; padding: 6px 11px; border: 1px solid #ded5eb; border-radius: 10px; background: #faf7fd; color: #602483; font: 600 12px/1.6 'Noto Sans Arabic', Outfit, Arial, sans-serif; cursor: pointer; white-space: nowrap; }
+.language-switch:hover { border-color: #602483; background: #f2eafa; }
+.language-switch:focus-visible { outline: 3px solid #60248355; outline-offset: 3px; }
+.language-switch svg { width: 16px; height: 16px; flex: none; }
+.site-language { position: absolute; inset-block-start: 20px; inset-inline-end: 24px; }
+.auth-language { display: flex; justify-content: flex-end; margin-block-end: 14px; }
+.top-actions { flex-wrap: wrap; }
+.site-logo, input[type='email'], input[type='url'], input[type='password'], input[type='number'], input[autocomplete='username'], input[data-referral-link], #referral-link, #ref, #withdrawal-method-slug, #provider-api-token, #provider-secret, #provider-wall-url, #provider-app-id, .mono, .code-chip { direction: ltr; unicode-bidi: isolate; }
+[data-balance], [data-balance-pending], [data-balance-lifetime], [data-balance-referral], .amount, .reward, .points { unicode-bidi: isolate; }
+
+html[lang='ar'] body { font-family: 'Noto Sans Arabic', Outfit, Arial, sans-serif; line-height: 1.8; }
+html[lang='ar'] :is(h1, h2, h3, strong, b, .brand, .stat-card > strong, .earnings-total strong, .code-chip) { letter-spacing: normal; }
+html[dir='rtl'] :is(.table th, .offer-row, .recent-row, .features, .feature-grid) { text-align: start; }
+html[dir='rtl'] .stat .icon { float: left; }
+html[dir='rtl'] .chat-button { right: auto; left: clamp(20px, 3vw, 42px); }
+html[dir='rtl'] .demo-badge { right: auto; left: 12px; }
+html[dir='rtl'] .select-button span { margin-left: 0; margin-right: 5px; }
+html[dir='rtl'] .toggle:after { left: auto; right: 2px; }
+html[dir='rtl'] .toggle.on:after { left: auto; right: 19px; }
+html[dir='rtl'] .referral-input input { text-align: left; }
+html[dir='rtl'] .toast { text-align: right; }
+html[dir='rtl'] :is(.welcome-copy h1, .page-head h1) { line-height: 1.6; }
+html[dir='rtl'] :is(.card-head, .panel-heading, .referral-meta) { flex-wrap: wrap; }
+
+@media (max-width: 650px) {
+  .topbar { height: auto; min-height: 72px; padding-block: 9px; gap: 8px; flex-wrap: wrap; }
+  .brand .site-logo { width: 92px; height: 43px; }
+  .top-actions { gap: 7px; margin-inline-start: auto; }
+  .top-actions .language-switch { padding: 5px 8px; min-height: 34px; font-size: 11px; }
+  .top-actions .language-switch svg { display: none; }
+  .site-language { inset-block-start: 12px; inset-inline-end: 14px; }
+  .site-language ~ main { padding-block-start: 78px; }
+  html[lang='ar'] .bottom-nav a { font-size: 10px; }
+  html[dir='rtl'] .chat-button { left: 15px; }
+}

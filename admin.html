@@ -673,7 +673,7 @@
         if (action === 'wd-approve') runAction(`/admin/withdrawals/${id}/approve`, { note: '' }, `Payout #${id} approved`);
         if (action === 'wd-paid') runAction(`/admin/withdrawals/${id}/paid`, {}, `Payout #${id} marked as paid`);
         if (action === 'wd-reject') {
-          const note = window.prompt(`Reason for rejecting payout #${id} (optional):`, '');
+          const note = window.prompt(window.BC_I18N.t(`Reason for rejecting payout #${id} (optional):`), '');
           if (note === null) return;
           runAction(`/admin/withdrawals/${id}/reject`, { note }, `Payout #${id} rejected and refunded`);
         }
