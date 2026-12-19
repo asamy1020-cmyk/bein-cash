@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { createApi } from './api.js';
 import { HttpError, parseCookies } from './lib.js';
-import { clientIp } from './ip-security.js';
+import { clientIp, recordUserIp } from './user-ips.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -259,9 +259,7 @@ const server = http.createServer(async (req, res) => {
       setCookie: (cookie) => setCookies.push(cookie),
     };
 
-    if (user && !isAdminApi && !isCallback && !['/api/health', '/api/social-links', '/api/auth/logout', '/api/auth/login', '/api/auth/register'].includes(url.pathname)) {
-      await api.enforceMember(ctx);
-    }
+    if (user && !isCallback) recordUserIp(db, user.id, ip);
     const result = (await match.handler(ctx, match.params)) || {};
     if (result.raw !== undefined) {
       res.writeHead(result.status || 200, securityHeaders({

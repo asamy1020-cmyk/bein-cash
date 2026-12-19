@@ -48,20 +48,11 @@ CREATE TABLE IF NOT EXISTS user_ips (
   ip TEXT NOT NULL,
   first_seen TEXT NOT NULL,
   last_seen TEXT NOT NULL,
-  risk_score INTEGER,
-  vpn INTEGER,
-  proxy INTEGER,
-  tor INTEGER,
-  country TEXT,
-  isp TEXT,
-  checked_at TEXT,
   PRIMARY KEY (user_id, ip)
 );
 CREATE TABLE IF NOT EXISTS user_security (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  registration_ip TEXT,
-  block_reason TEXT,
-  blocked_at TEXT
+  registration_ip TEXT
 );
 
 CREATE TABLE IF NOT EXISTS offers (
@@ -250,8 +241,32 @@ export async function openDb() {
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
   migrateWithdrawals(db);
+  removeRetiredIpChecks(db);
   await seed(db);
   return db;
+}
+
+export function removeRetiredIpChecks(db) {
+  const historyColumns = db.prepare('PRAGMA table_info(user_ips)').all().map((row) => row.name);
+  const registrationColumns = db.prepare('PRAGMA table_info(user_security)').all().map((row) => row.name);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (registrationColumns.includes('block_reason')) {
+      // Restore only suspensions from the retired automatic checks, preserving later manual decisions.
+      db.exec(`UPDATE users SET status='active' WHERE status='suspended' AND id IN (
+        SELECT s.user_id FROM user_security s WHERE s.block_reason IN ('high_ip_risk','vpn_detected')
+        AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.target='user:'||s.user_id
+          AND a.action='user.status' AND datetime(a.created_at)>=datetime(s.blocked_at)))`);
+    }
+    for (const column of ['risk_score', 'vpn', 'proxy', 'tor', 'country', 'isp', 'checked_at']) {
+      if (historyColumns.includes(column)) db.exec(`ALTER TABLE user_ips DROP COLUMN ${column}`);
+    }
+    for (const column of ['block_reason', 'blocked_at']) {
+      if (registrationColumns.includes(column)) db.exec(`ALTER TABLE user_security DROP COLUMN ${column}`);
+    }
+    db.prepare("DELETE FROM settings WHERE key IN ('ipqs_enabled','ipqs_block_vpn','ipqs_risk_threshold')").run();
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
 }
 
 function migrateWithdrawals(db) {

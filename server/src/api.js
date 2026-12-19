@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { createIpSecurity, riskMessages } from './ip-security.js';
+import { recordUserIp } from './user-ips.js';
 import { registerAdminFeatures } from './admin-features.js';
 import {
   HttpError,
@@ -23,8 +23,7 @@ const ADMIN_SESSION_COOKIE = 'bc_admin_session';
 const SESSION_DAYS = 30;
 const MIN_PASSWORD = 8;
 
-export function createApi(db, { ipSecurity = {} } = {}) {
-  const security = createIpSecurity(db, ipSecurity);
+export function createApi(db) {
   const routes = [];
   const route = (method, pattern, handler) => {
     routes.push({ method, parts: pattern.split('/').filter(Boolean), handler });
@@ -470,8 +469,7 @@ export function createApi(db, { ipSecurity = {} } = {}) {
   const requireUser = (ctx) => {
     assert(ctx.user, 401, 'Please sign in to continue', 'unauthenticated');
     const current = getUser(ctx.user.id);
-    const reason = security.suspension(ctx.user.id);
-    assert(current?.status === 'active', 403, riskMessages[reason] || 'This account is suspended. Contact support.', reason || 'suspended');
+    assert(current?.status === 'active', 403, 'This account is suspended. Contact support.', 'suspended');
     return ctx.user;
   };
   const requireAdmin = (ctx) => {
@@ -480,10 +478,10 @@ export function createApi(db, { ipSecurity = {} } = {}) {
     return user;
   };
 
-  registerAdminFeatures(db, { route, requireAdmin, audit, security });
+  registerAdminFeatures(db, { route, requireAdmin, audit });
 
   function createSession(userId, ctx, cookieName = SESSION_COOKIE) {
-    security.record(userId, ctx.ip);
+    recordUserIp(db, userId, ctx.ip);
     const token = randomToken(32);
     const expires = new Date(Date.now() + SESSION_DAYS * 86400 * 1000).toISOString();
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(nowIso());
@@ -581,7 +579,6 @@ export function createApi(db, { ipSecurity = {} } = {}) {
       ? db.prepare('SELECT id FROM users WHERE referral_code = ?').get(refCode)
       : null;
 
-    const ipAssessment = await security.assess(ctx.ip);
     const passwordHash = await hashPassword(password);
     let code;
     do {
@@ -600,7 +597,7 @@ export function createApi(db, { ipSecurity = {} } = {}) {
     ).run(userId, 'account_created', 0, 'completed', 'Account created');
 
     audit(userId, 'user.register', `user:${userId}`, { referredBy: referrer?.id ?? null });
-    security.apply(getUser(userId), ctx.ip, ipAssessment, true);
+    recordUserIp(db, userId, ctx.ip, true);
     createSession(userId, ctx);
 
     return { status: 201, body: { user: publicUser(getUser(userId)), balance: getBalance(userId) } };
@@ -614,10 +611,7 @@ export function createApi(db, { ipSecurity = {} } = {}) {
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     assert(user, 401, 'Email or password is incorrect', 'invalid_credentials');
     assert(await verifyPassword(password, user.password_hash), 401, 'Email or password is incorrect', 'invalid_credentials');
-    const blockedReason = security.suspension(user.id);
-    assert(user.status === 'active', 403, riskMessages[blockedReason] || 'This account is suspended. Contact support.', blockedReason || 'suspended');
-    security.record(user.id, ctx.ip);
-    if (user.role !== 'admin') security.apply(user, ctx.ip, await security.assess(ctx.ip));
+    assert(user.status === 'active', 403, 'This account is suspended. Contact support.', 'suspended');
     createSession(user.id, ctx);
     return { body: { user: publicUser(user), balance: getBalance(user.id) } };
   });
@@ -1233,7 +1227,6 @@ export function createApi(db, { ipSecurity = {} } = {}) {
     assert(user, 404, 'User not found');
     assert(user.id !== admin.id, 400, 'You cannot change your own status');
     db.prepare('UPDATE users SET status = ? WHERE id = ?').run(status, user.id);
-    if (status === 'active') db.prepare('UPDATE user_security SET block_reason=NULL,blocked_at=NULL WHERE user_id=?').run(user.id);
     audit(admin.id, 'user.status', `user:${user.id}`, { status });
     return { body: { ok: true } };
   });
@@ -1674,5 +1667,5 @@ export function createApi(db, { ipSecurity = {} } = {}) {
     return { body: { ok: true } };
   });
 
-  return { routes, resolveSession, enforceMember: security.enforce };
+  return { routes, resolveSession };
 }

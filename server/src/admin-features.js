@@ -7,7 +7,7 @@ const SOCIAL_HOSTS = {
   whatsapp: ['wa.me', 'whatsapp.com', 'www.whatsapp.com', 'chat.whatsapp.com', 'api.whatsapp.com'],
 };
 
-export function registerAdminFeatures(db, { route, requireAdmin, audit, security }) {
+export function registerAdminFeatures(db, { route, requireAdmin, audit }) {
   const setting = (key, fallback) => db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value ?? fallback;
   const putSetting = (key, value) => db.prepare(`INSERT INTO settings (key,value) VALUES (?,?)
     ON CONFLICT(key) DO UPDATE SET value=excluded.value`).run(key, String(value));
@@ -50,27 +50,6 @@ export function registerAdminFeatures(db, { route, requireAdmin, audit, security
     putSetting('social_links', JSON.stringify(saved));
     audit(admin.id, 'social_links.update', 'settings:social_links');
     return { body: { links: socialLinks() } };
-  });
-
-  route('GET', '/api/admin/ip-security', (ctx) => {
-    requireAdmin(ctx);
-    return { body: security.configuration() };
-  });
-  route('PATCH', '/api/admin/ip-security', (ctx) => {
-    const admin = requireAdmin(ctx);
-    const { enabled, blockVpn, threshold } = ctx.body || {};
-    assert(typeof enabled === 'boolean' && typeof blockVpn === 'boolean'
-      && Number.isInteger(threshold) && threshold >= 0 && threshold <= 100, 400, 'Enter valid IP security settings');
-    assert(!enabled || security.configuration().configured, 409, 'Add IPQS_API_KEY in Railway before enabling IP checks', 'ipqs_key_missing');
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      putSetting('ipqs_enabled', enabled);
-      putSetting('ipqs_block_vpn', blockVpn);
-      putSetting('ipqs_risk_threshold', threshold);
-      audit(admin.id, 'security.settings', 'settings:ipqs', { enabled, blockVpn, threshold });
-      db.exec('COMMIT');
-    } catch (error) { db.exec('ROLLBACK'); throw error; }
-    return { body: security.configuration() };
   });
 
   route('GET', '/api/admin/payout-accounts', (ctx) => {
@@ -163,12 +142,12 @@ export function registerAdminFeatures(db, { route, requireAdmin, audit, security
     const offers = db.prepare(`SELECT * FROM (${query}) ORDER BY created_at DESC, source ASC,id DESC LIMIT ? OFFSET ?`).all(id, id, size, offset);
     const ips = db.prepare(`SELECT * FROM user_ips WHERE user_id=? ORDER BY last_seen DESC LIMIT 100`).all(id)
       .map(({ user_id, ...row }) => row);
-    // Older accounts may only have IPs recorded by pre-existing sessions. Label unknown scores honestly.
+    // Include addresses recorded by sessions before IP history was introduced.
     for (const row of db.prepare('SELECT ip,MIN(created_at) AS first_seen,MAX(created_at) AS last_seen FROM sessions WHERE user_id=? GROUP BY ip ORDER BY last_seen DESC LIMIT 100').all(id)) {
-      if (row.ip && !ips.some((item) => item.ip === row.ip)) ips.push({ ...row, risk_score: null, checked_at: null });
+      if (row.ip && !ips.some((item) => item.ip === row.ip)) ips.push(row);
     }
     audit(admin.id, 'user.details_viewed', `user:${id}`);
-    return { body: { user, security: db.prepare('SELECT registration_ip,block_reason,blocked_at FROM user_security WHERE user_id=?').get(id) || {},
+    return { body: { user, registrationIp: db.prepare('SELECT registration_ip FROM user_security WHERE user_id=?').get(id)?.registration_ip || null,
       ips, offers: offers.map((row) => ({ id: row.id, source: row.source, title: row.title, provider: row.provider,
         status: row.status, amount: money(row.reward_cents), date: row.created_at })), total, offset, hasMore: offset + offers.length < total } };
   });
