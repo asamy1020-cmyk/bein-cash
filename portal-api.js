@@ -14,9 +14,11 @@
 
   const LIVE_API_ORIGIN = 'https://bein-cash-production.up.railway.app';
   const apiOrigin = () => /\.github\.io$/i.test(location.hostname) ? LIVE_API_ORIGIN : '';
+  const adminSurface = /(?:^|\/)(?:admin\.html|admin-login)(?:\/|$)/i.test(location.pathname);
 
   async function api(path, options = {}) {
-    const response = await fetch(apiOrigin() + '/api' + path, {
+    const requestPath = adminSurface && /^\/auth\//i.test(path) ? '/admin' + path : path;
+    const response = await fetch(apiOrigin() + '/api' + requestPath, {
       method: options.method || 'GET',
       headers: options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       credentials: 'include',
@@ -186,10 +188,15 @@
   }
 
   function adminGuard() {
-    if (!guard()) return false;
+    if (!isLive()) return true;
+    if (!state.user) {
+      const next = encodeURIComponent(location.pathname + location.search);
+      navigate('admin-login/?next=' + next);
+      return false;
+    }
     if (isLive() && state.user?.role !== 'admin') {
       toast('Administrator access required');
-      setTimeout(() => navigate('dashboard.html'), 900);
+      setTimeout(() => navigate('admin-login/'), 900);
       return false;
     }
     return true;
@@ -243,7 +250,7 @@
     } catch {
       /* ignore */
     }
-    navigate('login/');
+    navigate(adminSurface ? 'admin-login/' : 'login/');
   }
 
   function showError(form, message) {
