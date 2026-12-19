@@ -27,7 +27,7 @@
       <div class="balance-banner">
         <div><small>Available balance</small><strong data-balance>$0.00</strong></div>
         <div style="text-align:right"><small>Holding balance</small><strong data-balance-pending style="font-size:18px;margin-top:2px">$0.00</strong></div>
-        <span>Minimum payout <b data-min-withdrawal>$5.00</b></span>
+        <span>Minimum payout <b data-min-withdrawal>$0.10</b></span>
       </div>
       <div class="grid two">
         <section class="card">
@@ -48,7 +48,7 @@
             </div>
             <div class="field">
               <label for="amount">Amount (USD)</label>
-              <input id="amount" name="amount" type="number" min="5" step="0.01" required placeholder="5.00">
+              <input id="amount" name="amount" type="number" min="0.10" step="0.01" required placeholder="0.10">
             </div>
             <button class="btn full" type="submit">Request payout</button>
             <div class="form-ok" id="payout-ok" hidden></div>
@@ -60,7 +60,7 @@
           <div class="notice">Complete offers and reach the minimum balance to unlock your first payout.</div>
           <div class="steps" style="margin-top:18px">
             <div class="step"><span class="step-num">1</span><div><b>Earn rewards</b><small>Finish an offer from the earning area.</small></div></div>
-            <div class="step"><span class="step-num">2</span><div><b>Reach <span data-min-withdrawal>$5.00</span></b><small>Your balance becomes available for payout.</small></div></div>
+            <div class="step"><span class="step-num">2</span><div><b>Reach <span data-min-withdrawal>$0.10</span></b><small>Your balance becomes available for payout.</small></div></div>
             <div class="step"><span class="step-num">3</span><div><b>Choose a method</b><small>Requests are reviewed before processing.</small></div></div>
             <div class="step"><span class="step-num">4</span><div><b>Get paid</b><small>Once marked as paid, the payout appears in your transactions.</small></div></div>
           </div>
@@ -77,8 +77,8 @@
       </section>
     </main>
     <div id="toast" class="toast" role="status"></div>
-   <script src="../portal-api.js?v=4"></script>
-    <script src="../portal.js"></script>
+   <script src="../portal-api.js?v=5"></script>
+    <script src="../portal.js?v=2"></script>
     <script>
       (async () => {
         const BC = window.BC;
@@ -89,15 +89,15 @@
         const form = document.getElementById('payout-form');
         const statusEl = document.getElementById('payout-status');
         const okEl = document.getElementById('payout-ok');
-         let minCents = BC.S.minWithdrawalCents || 500;
+         let minCents = BC.S.minWithdrawalCents || 10;
          const methodSelect = document.getElementById('method');
          const accountLabel = document.getElementById('account-label');
          const accountInput = document.getElementById('account');
          const fallbackMethods = [
-           { slug: 'paypal', name: 'PayPal', accountLabel: 'PayPal email', accountPlaceholder: 'you@example.com', minCents: 500 },
-           { slug: 'bitcoin', name: 'Bitcoin', accountLabel: 'Bitcoin wallet address', accountPlaceholder: 'bc1… or wallet address', minCents: 500 },
-           { slug: 'bank', name: 'Bank transfer', accountLabel: 'Bank account details', accountPlaceholder: 'Account name, IBAN, or account number', minCents: 1000 },
-           { slug: 'giftcard', name: 'Gift card', accountLabel: 'Gift card email', accountPlaceholder: 'you@example.com', minCents: 500 },
+           { slug: 'paypal', name: 'PayPal', accountLabel: 'PayPal email', accountPlaceholder: 'you@example.com', minCents: 10 },
+           { slug: 'bitcoin', name: 'Bitcoin', accountLabel: 'Bitcoin wallet address', accountPlaceholder: 'bc1… or wallet address', minCents: 10 },
+           { slug: 'bank', name: 'Bank transfer', accountLabel: 'Bank account details', accountPlaceholder: 'Account name, IBAN, or account number', minCents: 10 },
+           { slug: 'giftcard', name: 'Gift card', accountLabel: 'Gift card email', accountPlaceholder: 'you@example.com', minCents: 10 },
          ];
          let withdrawalMethods = fallbackMethods;
 
@@ -117,12 +117,13 @@
              accountLabel.textContent = 'Payment account';
              accountInput.placeholder = 'No withdrawal method is available';
            } else {
-             minCents = Number(method.minCents || 500);
+             minCents = Number(method.minCents || 10);
              accountLabel.textContent = method.accountLabel || 'Payment account';
              accountInput.placeholder = method.accountPlaceholder || 'Your payment account details';
            }
            document.querySelectorAll('[data-min-withdrawal]').forEach((el) => { el.textContent = minCents ? BC.money(minCents) : 'Unavailable'; });
            document.getElementById('amount').min = minCents ? (minCents / 100).toFixed(2) : '0.01';
+           document.getElementById('amount').placeholder = (minCents / 100).toFixed(2);
            paintStatus();
          };
 
