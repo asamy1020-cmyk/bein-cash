@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../portal.css">
+  <link rel="stylesheet" href="../site.css?v=7">
+  <link rel="preload" as="image" href="../bein-cash-logo.svg">
+  <link rel="icon" type="image/svg+xml" href="../bein-cash-logo.svg">
 </head>
 <body>
   <main class="auth-page">
     <section class="auth-card">
-      <a class="brand" href="../index.html"><span class="mark">↗</span><span>bein <b>cash</b></span></a>
+      <a class="brand" href="../index.html"><img class="site-logo" src="../bein-cash-logo.svg" alt="bein cash" width="116" height="53" translate="no"></a>
       <h1>Create your account</h1>
       <p>Join bein cash and start earning from simple online activities.</p>
       <form class="form" id="register-form" method="post" novalidate>
@@ -34,14 +37,14 @@
         </div>
         <div class="notice" id="ref-note" hidden></div>
         <label class="check"><input id="terms" type="checkbox" required> <span>I agree to the terms and privacy policy, and confirm I am at least 13 years old.</span></label>
-        <p class="mini-note">Your IP address is recorded for security and may be checked with IPQualityScore to detect VPN and fraud risk.</p>
+        <p class="mini-note">Your IP address is recorded for account security.</p>
         <button class="btn full" type="submit">Create account</button>
       </form>
       <div class="auth-links">Already have an account? <a href="../login/">Log in</a></div>
     </section>
   </main>
   <div id="toast" class="toast" role="status"></div>
-   <script src="../portal-api.js?v=6"></script>
+   <script src="../portal-api.js?v=7"></script>
   <script src="../portal.js"></script>
   <script>
     (async () => {
