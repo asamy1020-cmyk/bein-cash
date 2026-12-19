@@ -22,30 +22,10 @@
     <main class="layout">
       <div class="page-head">
         <div><h1>Offer walls</h1><p>Explore trusted offer partners and find more ways to earn.</p></div>
-        <span class="date-chip">3 partners</span>
+        <span class="date-chip" id="wall-count">Loading…</span>
       </div>
-      <div class="grid three">
-        <article class="card wall">
-          <div class="wall-icon">✦</div>
-          <h3>AdGate Rewards</h3>
-          <p>Games, app installs, surveys, and special promotions updated every day.</p>
-          <div class="wall-meta"><span>Fast tracking</span><b>Popular</b></div>
-          <a class="btn full" style="margin-top:17px" href="../offers/?category=games">Open wall</a>
-        </article>
-        <article class="card wall green">
-          <div class="wall-icon">◈</div>
-          <h3>BitLabs Surveys</h3>
-          <p>Answer short surveys matched to your profile and receive points quickly.</p>
-          <div class="wall-meta"><span>Survey rewards</span><b>Verified</b></div>
-          <a class="btn green full" style="margin-top:17px" href="../offers/?category=surveys">Open wall</a>
-        </article>
-        <article class="card wall orange">
-          <div class="wall-icon">♢</div>
-          <h3>OfferToro</h3>
-          <p>Discover app trials, shopping tasks, and high value limited time offers.</p>
-          <div class="wall-meta"><span>High rewards</span><b>New</b></div>
-          <a class="btn dark full" style="margin-top:17px" href="../offers/?category=apps">Open wall</a>
-        </article>
+      <div class="grid three" id="walls" aria-live="polite">
+        <article class="card wall"><div class="wall-icon">◈</div><h3>Loading offer walls…</h3><p>Connecting to your bein cash account.</p></article>
       </div>
       <section class="card" style="margin-top:17px">
         <div class="card-head"><h2>How offer walls work</h2><span class="muted">Simple and clear</span></div>
@@ -56,15 +36,112 @@
         </div>
       </section>
       <section class="card" style="margin-top:17px">
-        <div class="card-head"><h2>Partner integration status</h2><span class="pill-note">Live backend ready</span></div>
-        <p>Offers in bein cash are stored in your own database. Connect each partner's postback URL to <code>POST /api/offers/:id/start</code> and the admin approval flow to credit rewards automatically. Until then, an administrator approves completed offers from the admin panel.</p>
+        <div class="card-head"><h2>Automatic reward crediting</h2><span class="pill-note">Secure postbacks</span></div>
+        <p>When you complete a task on a partner wall, the partner sends a verified postback to bein cash and your reward is added to your balance automatically. If a partner needs to review a completion first, it will appear after it is verified. Always open the wall from this page and complete the offer on the same device.</p>
       </section>
     </main>
     <div id="toast" class="toast" role="status"></div>
-    <script src="../../portal-api.js?v=2"></script>
+    <script src="../../portal-api.js?v=3"></script>
     <script src="../../portal.js"></script>
     <script>
-      BC.page(() => {});
+      (function () {
+        const grid = document.getElementById('walls');
+        const count = document.getElementById('wall-count');
+        const escape = (value) =>
+          String(value ?? '').replace(
+            /[&<>'"]/g,
+            (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]),
+          );
+
+        const DEMO_WALLS = [
+          { name: 'AdGate Rewards', icon: '✦', accent: '', tag: 'Fast tracking', badge: 'Popular', description: 'Games, app installs, surveys, and special promotions updated every day.', href: '../offers/?category=games' },
+          { name: 'BitLabs Surveys', icon: '◈', accent: 'green', tag: 'Survey rewards', badge: 'Verified', description: 'Answer short surveys matched to your profile and receive points quickly.', href: '../offers/?category=surveys' },
+          { name: 'OfferToro', icon: '♢', accent: 'orange', tag: 'High rewards', badge: 'New', description: 'Discover app trials, shopping tasks, and high value limited time offers.', href: '../offers/?category=apps' },
+        ];
+
+        const cardHtml = (wall, live) => {
+          const accent = wall.accent === 'green' || wall.accent === 'orange' ? ` ${wall.accent}` : '';
+          const btn = wall.accent === 'green' ? 'green' : wall.accent === 'orange' ? 'dark' : '';
+          const meta = wall.tag || wall.badge
+            ? `<div class="wall-meta">${wall.tag ? `<span>${escape(wall.tag)}</span>` : '<span></span>'}${wall.badge ? `<b>${escape(wall.badge)}</b>` : ''}</div>`
+            : '';
+          const action = live
+            ? `data-wall-slug="${escape(wall.slug)}"`
+            : `data-demo-href="${escape(wall.href)}"`;
+          return `<article class="card wall${accent}">
+            <div class="wall-icon">${escape(wall.icon || '★')}</div>
+            <h3>${escape(wall.name)}</h3>
+            <p>${escape(wall.description || 'More offers from our partner network.')}</p>
+            ${meta}
+            <button class="btn ${btn} full" style="margin-top:17px" type="button" ${action}>Open wall</button>
+          </article>`;
+        };
+
+        const render = (walls, live) => {
+          grid.innerHTML = walls.map((wall) => cardHtml(wall, live)).join('');
+          const noun = walls.length === 1 ? 'partner' : 'partners';
+          count.textContent = `${walls.length} ${noun}`;
+        };
+
+        const renderEmpty = (message, detail) => {
+          count.textContent = '0 partners';
+          grid.innerHTML = `<article class="card wall"><div class="wall-icon">★</div><h3>${escape(message)}</h3><p>${escape(detail)}</p></article>`;
+        };
+
+        let busy = false;
+        grid.addEventListener('click', async (event) => {
+          const button = event.target.closest('[data-wall-slug], [data-demo-href]');
+          if (!button) return;
+          if (button.dataset.demoHref) {
+            location.href = button.dataset.demoHref;
+            return;
+          }
+          if (busy) return;
+          busy = true;
+          const label = button.textContent;
+          const popup = window.open('about:blank', '_blank');
+          if (popup) {
+            try { popup.opener = null; } catch { /* ignore */ }
+          }
+          button.disabled = true;
+          button.textContent = 'Opening wall…';
+          try {
+            const result = await BC.api(`/offerwalls/${encodeURIComponent(button.dataset.wallSlug)}/open`, { method: 'POST' });
+            if (!result.url) throw new Error('This offerwall did not return a link. Please try again.');
+            if (popup && !popup.closed) {
+              popup.location.href = result.url;
+              button.textContent = 'Wall opened';
+            } else {
+              location.href = result.url;
+            }
+          } catch (error) {
+            if (popup && !popup.closed) popup.close();
+            BC.toast(error.message || 'Could not open this offerwall right now');
+            button.textContent = label;
+          } finally {
+            button.disabled = false;
+            busy = false;
+            setTimeout(() => {
+              if (button.isConnected) button.textContent = label;
+            }, 3000);
+          }
+        });
+
+        BC.page(async () => {
+          if (!BC.isLive()) {
+            render(DEMO_WALLS, false);
+            return;
+          }
+          try {
+            const result = await BC.api('/offerwalls');
+            const walls = result.offerwalls || [];
+            if (walls.length) render(walls, true);
+            else renderEmpty('No offer walls are live yet', 'New trusted partners are added regularly. Check back soon.');
+          } catch (error) {
+            renderEmpty('Offer walls are unavailable', error.message || 'Please refresh the page in a moment.');
+          }
+        });
+      })();
     </script>
     <script>document.write(BeInCash.nav('earning'));</script>
   </div>
