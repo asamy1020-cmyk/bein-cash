@@ -21,7 +21,7 @@
     </header>
     <main class="layout">
       <div class="page-head">
-        <div><h1>Admin panel</h1><p>Review payouts, approve offer completions, and manage the bein cash platform.</p></div>
+        <div><h1>Admin panel</h1><p>Review payouts, approve completions, and manage your offer wall partners.</p></div>
         <button class="btn soft" type="button" id="refresh-admin">↻ Refresh</button>
       </div>
       <div class="notice" id="admin-note" hidden></div>
@@ -31,7 +31,7 @@
         <button type="button" data-tab="withdrawals">Withdrawals <span id="badge-wd"></span></button>
         <button type="button" data-tab="completions">Completions <span id="badge-comp"></span></button>
         <button type="button" data-tab="users">Users</button>
-        <button type="button" data-tab="offers">Offers</button>
+        <button type="button" data-tab="offers">Offer walls</button>
         <button type="button" data-tab="tickets">Tickets</button>
       </div>
 
@@ -121,32 +121,7 @@
       <section class="admin-section" id="tab-offers" hidden>
         <div class="grid two">
           <section class="card">
-            <div class="card-head"><h2>Add an offer</h2><span class="muted">New</span></div>
-            <form class="form" id="offer-form">
-              <div class="field"><label for="offer-title">Title</label><input id="offer-title" required placeholder="e.g. Survey about shopping habits"></div>
-              <div class="field"><label for="offer-provider">Provider</label><input id="offer-provider" required placeholder="e.g. BitLabs"></div>
-              <div class="grid two" style="gap:12px">
-                <div class="field"><label for="offer-category">Category</label><select id="offer-category"><option value="apps">Apps</option><option value="games">Games</option><option value="surveys">Surveys</option></select></div>
-                <div class="field"><label for="offer-reward">Reward (USD)</label><input id="offer-reward" type="number" min="0.01" step="0.01" required placeholder="0.50"></div>
-              </div>
-              <div class="field"><label for="offer-url">Offer URL (optional)</label><input id="offer-url" type="url" placeholder="https://partner.example/offer"></div>
-              <div class="field"><label for="offer-description">Description</label><textarea id="offer-description" placeholder="What the member needs to do to earn the reward."></textarea></div>
-              <button class="btn" type="submit">Create offer</button>
-            </form>
-          </section>
-          <section class="card">
-            <div class="card-head"><h2>All offers</h2><span class="muted" id="admin-offer-count">0 offers</span></div>
-            <div class="table-wrap">
-              <table class="table" style="min-width:0">
-                <thead><tr><th>OFFER</th><th>REWARD</th><th>STATUS</th><th>ACTION</th></tr></thead>
-                <tbody id="offers-body"><tr><td colspan="4" class="empty">Loading offers…</td></tr></tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-        <div class="grid two" style="margin-top:17px">
-          <section class="card">
-            <div class="card-head"><h2>Offerwall provider</h2><span class="muted" id="provider-form-mode">New</span></div>
+            <div class="card-head"><h2>Add an offer wall partner</h2><span class="muted" id="provider-form-mode">New</span></div>
             <form class="form" id="provider-form">
               <input type="hidden" id="provider-id">
               <div class="grid two" style="gap:12px">
@@ -247,14 +222,14 @@
       if (!BC.adminGuard()) return;
       BC.setShell();
 
-      const data = { stats: null, withdrawals: [], completions: [], users: [], offers: [], tickets: [], offerwalls: [] };
+       const data = { stats: null, withdrawals: [], completions: [], users: [], tickets: [], offerwalls: [] };
       const $ = (id) => document.getElementById(id);
 
       if (!BC.isLive()) {
         const note = $('admin-note');
         note.hidden = false;
         note.textContent = 'Preview mode: the admin panel connects to the live Node backend. Start the server (see server/README) and log in with an administrator account to approve payouts and offers.';
-        ['wd-body', 'comp-body', 'users-body', 'offers-body', 'providers-body'].forEach((id) => {
+         ['wd-body', 'comp-body', 'users-body', 'providers-body'].forEach((id) => {
           $(id).innerHTML = BC.emptyRow(id === 'offers-body' || id === 'providers-body' ? 4 : 8, 'Live server required to load this data.');
         });
         $('tickets-body').innerHTML = '<p class="loading">Live server required to load support tickets.</p>';
@@ -348,21 +323,6 @@
               </tr>`;
             }).join('')
           : BC.emptyRow(8, 'No users found.');
-      };
-
-      const paintOffers = () => {
-        $('admin-offer-count').textContent = `${data.offers.length} ${data.offers.length === 1 ? 'offer' : 'offers'}`;
-        $('offers-body').innerHTML = data.offers.length
-          ? data.offers.map((o) => {
-              const next = o.status === 'active' ? 'paused' : 'active';
-              return `<tr>
-                <td><span class="strong">${BC.escape(o.title)}</span><br><small class="muted">${BC.escape(o.provider)} · ${BC.escape(o.category)} · ${o.completions || 0} started</small></td>
-                <td class="strong">${BC.escape(o.reward)}</td>
-                <td>${BC.statusPill(o.status === 'active' ? 'active' : o.status === 'paused' ? 'pending' : 'rejected')}</td>
-                <td><button class="btn soft sm" data-action="offer-status" data-id="${o.id}" data-status="${next}">${next === 'active' ? 'Activate' : 'Pause'}</button></td>
-              </tr>`;
-            }).join('')
-          : BC.emptyRow(4, 'No offers yet.');
       };
 
       const PROVIDER_TYPES = {
@@ -575,28 +535,25 @@
 
       const loadAll = async (query = '') => {
         try {
-          const [stats, withdrawals, completions, users, offers, tickets, offerwalls] = await Promise.all([
+           const [stats, withdrawals, completions, users, tickets, offerwalls] = await Promise.all([
             BC.api('/admin/stats'),
             BC.api('/admin/withdrawals'),
             BC.api('/admin/completions'),
             BC.api('/admin/users' + (query ? `?q=${encodeURIComponent(query)}` : '')),
-            BC.api('/admin/offers'),
-            BC.api('/admin/tickets'),
+             BC.api('/admin/tickets'),
             BC.api('/admin/offerwalls'),
           ]);
           data.stats = stats.stats;
           data.withdrawals = withdrawals.withdrawals;
           data.completions = completions.completions;
           data.users = users.users;
-          data.offers = offers.offers;
-          data.tickets = tickets.tickets;
+           data.tickets = tickets.tickets;
           data.offerwalls = offerwalls.offerwalls || [];
           paintStats();
           paintWithdrawals();
           paintCompletions();
           paintUsers();
-          paintOffers();
-          paintTickets();
+           paintTickets();
           paintProviders();
           showProviderCallback(null);
         } catch (error) {
@@ -631,7 +588,6 @@
         if (action === 'comp-approve') runAction(`/admin/completions/${id}/approve`, {}, `Completion #${id} approved`);
         if (action === 'comp-reject') runAction(`/admin/completions/${id}/reject`, {}, `Completion #${id} rejected`);
         if (action === 'user-status') runAction(`/admin/users/${id}/status`, { status: button.dataset.status }, `User #${id} is now ${button.dataset.status}`);
-        if (action === 'offer-status') runAction(`/admin/offers/${id}`, { status: button.dataset.status }, `Offer #${id} is now ${button.dataset.status}`, 'PATCH');
         if (action === 'ticket-close') runAction(`/admin/tickets/${id}/close`, {}, `Ticket #${id} closed`);
         if (action === 'provider-edit') startProviderEdit(id);
         if (action === 'provider-toggle') {
@@ -651,40 +607,6 @@
       $('user-search').addEventListener('submit', async (event) => {
         event.preventDefault();
         await loadAll($('user-q').value.trim());
-      });
-
-      $('offer-form').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const title = $('offer-title').value.trim();
-        const provider = $('offer-provider').value.trim();
-        const category = $('offer-category').value;
-        const dollars = Number($('offer-reward').value);
-        const rewardCents = Math.round(dollars * 100);
-        if (title.length < 3) return BC.toast('Enter an offer title');
-        if (provider.length < 2) return BC.toast('Enter a provider');
-        if (!Number.isInteger(rewardCents) || rewardCents < 1) return BC.toast('Enter a valid reward');
-        const button = event.target.querySelector('button[type="submit"]');
-        BC.setLoading(button, true, 'Creating…');
-        try {
-          await BC.api('/admin/offers', {
-            method: 'POST',
-            body: {
-              title,
-              provider,
-              category,
-              rewardCents,
-              url: $('offer-url').value.trim() || undefined,
-              description: $('offer-description').value.trim() || undefined,
-            },
-          });
-          event.target.reset();
-          BC.toast('Offer created');
-          await loadAll($('user-q').value.trim());
-        } catch (error) {
-          BC.toast(error.message || 'Could not create the offer');
-        } finally {
-          BC.setLoading(button, false);
-        }
       });
 
       $('provider-type').addEventListener('change', () => {

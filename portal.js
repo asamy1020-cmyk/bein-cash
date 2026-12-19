@@ -51,7 +51,7 @@
     return (
       '<nav class="bottom-nav" aria-label="Dashboard navigation">' +
       item('overview', 'dashboard.html', '⌂', 'Overview') +
-      item('earning', 'earn/offers/', '▣', 'Earning') +
+      item('earning', 'earn/offerwalls/', '▣', 'Offer walls') +
       item('withdraw', 'cashout/', '$', 'Withdraw') +
       item('rewards', 'rewards/', '♧', 'Rewards') +
       item('referrals', 'referrals/', '↗', 'Referrals') +
