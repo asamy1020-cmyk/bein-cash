@@ -5,7 +5,7 @@
   const base = new URL('.', document.currentScript.src);
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = new URL('site.css?v=3', base).href;
+  stylesheet.href = new URL('site.css?v=5', base).href;
   document.head.appendChild(stylesheet);
   const favicon = document.createElement('link');
   favicon.rel = 'icon';
@@ -14,7 +14,7 @@
   document.head.appendChild(favicon);
   window.BC_UI_READY = new Promise((resolve) => {
     const script = document.createElement('script');
-    script.src = new URL('site-ui.js?v=3', base).href;
+    script.src = new URL('site-ui.js?v=5', base).href;
     script.onload = resolve;
     script.onerror = resolve;
     document.head.appendChild(script);
@@ -28,7 +28,7 @@
     balance: null,
     summary: null,
     ready: null,
-    minWithdrawalCents: 500,
+    minWithdrawalCents: 10,
     referralRate: 0.05,
   };
 
@@ -184,11 +184,11 @@
   async function refresh() {
     if (state.mode !== 'live') return null;
     try {
-      const me = await api('/auth/me');
+      const me = await api(adminSurface ? '/auth/session' : '/auth/me');
       state.user = me.user;
       state.balance = me.balance;
       state.summary = me;
-      state.minWithdrawalCents = me.minWithdrawalCents ?? 500;
+      state.minWithdrawalCents = me.minWithdrawalCents ?? 10;
       return me;
     } catch {
       return null;

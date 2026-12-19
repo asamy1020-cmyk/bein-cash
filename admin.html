@@ -11,7 +11,7 @@
 </head>
 <body>
   <div class="shell">
-    <header class="topbar">
+    <header class="topbar admin-topbar">
       <a class="brand" href="dashboard.html"><span class="mark">↗</span><span>bein <b>cash</b> <small style="font-size:11px;font-weight:600;color:#8d909d">admin</small></span></a>
       <div class="top-actions">
         <a class="wallet" href="dashboard.html"><span>↺</span> <strong>Member view</strong></a>
@@ -59,6 +59,15 @@
       </section>
 
       <section class="admin-section" id="tab-withdrawals" hidden>
+        <section class="card" style="margin-bottom:17px">
+          <div class="card-head"><h2>Payout settings</h2></div>
+          <form class="form" id="payout-settings-form">
+            <div class="field"><label for="global-payout-min">Site minimum withdrawal (USD)</label><input id="global-payout-min" type="number" min="0.01" max="1000000" step="0.01" value="0.10" required></div>
+            <label class="payout-apply"><input id="payout-apply-all" type="checkbox" checked> Apply this minimum to all withdrawal methods</label>
+            <p class="mini-note">The site minimum is enforced for every payout. Individual methods can have a higher minimum.</p>
+            <button class="btn" id="payout-settings-save" type="submit">Save payout settings</button>
+          </form>
+        </section>
         <div class="grid two" style="margin-bottom:17px">
           <section class="card">
             <div class="card-head"><h2>Add withdrawal method</h2><span class="muted" id="withdrawal-method-form-mode">New</span></div>
@@ -69,7 +78,7 @@
                 <div class="field"><label for="withdrawal-method-slug">Method key</label><input id="withdrawal-method-slug" placeholder="paypal (auto-generated)"></div>
               </div>
               <div class="grid two" style="gap:12px">
-                <div class="field"><label for="withdrawal-method-min">Minimum withdrawal (USD)</label><input id="withdrawal-method-min" type="number" min="0.01" step="0.01" value="5.00" required></div>
+                <div class="field"><label for="withdrawal-method-min">Minimum withdrawal (USD)</label><input id="withdrawal-method-min" type="number" min="0.01" step="0.01" value="0.10" required></div>
                 <div class="field"><label for="withdrawal-method-sort">Display order</label><input id="withdrawal-method-sort" type="number" step="1" value="50"></div>
               </div>
               <div class="grid two" style="gap:12px">
@@ -252,8 +261,8 @@
     </main>
     <div id="toast" class="toast" role="status"></div>
   </div>
-   <script src="portal-api.js?v=4"></script>
-  <script src="portal.js"></script>
+   <script src="portal-api.js?v=5"></script>
+  <script src="portal.js?v=2"></script>
   <script>
     (async () => {
       const BC = window.BC;
@@ -302,7 +311,7 @@
         $('withdrawal-method-form').reset();
         $('withdrawal-method-id').value = '';
         $('withdrawal-method-slug').disabled = false;
-        $('withdrawal-method-min').value = '5.00';
+         $('withdrawal-method-min').value = $('global-payout-min').value || '0.10';
         $('withdrawal-method-sort').value = '50';
         $('withdrawal-method-label').value = 'Payment account';
         $('withdrawal-method-icon').value = '▣';
@@ -624,16 +633,18 @@
 
       const loadAll = async (query = '') => {
         try {
-           const [stats, withdrawals, withdrawalMethods, completions, users, tickets, offerwalls] = await Promise.all([
+           const [stats, withdrawals, withdrawalMethods, completions, users, tickets, offerwalls, payoutSettings] = await Promise.all([
              BC.api('/admin/stats'),
              BC.api('/admin/withdrawals'),
              BC.api('/admin/withdrawal-methods'),
              BC.api('/admin/completions'),
             BC.api('/admin/users' + (query ? `?q=${encodeURIComponent(query)}` : '')),
              BC.api('/admin/tickets'),
-            BC.api('/admin/offerwalls'),
+             BC.api('/admin/offerwalls'),
+             BC.api('/admin/payout-settings'),
           ]);
-           data.stats = stats.stats;
+            data.stats = stats.stats;
+            $('global-payout-min').value = (payoutSettings.minWithdrawalCents / 100).toFixed(2);
            data.withdrawals = withdrawals.withdrawals;
            data.withdrawalMethods = withdrawalMethods.methods || [];
            data.completions = completions.completions;
@@ -713,7 +724,24 @@
          await loadAll($('user-q').value.trim());
        });
 
-       $('withdrawal-method-cancel').addEventListener('click', () => resetWithdrawalMethodForm());
+        $('withdrawal-method-cancel').addEventListener('click', () => resetWithdrawalMethodForm());
+
+        $('payout-settings-form').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const minWithdrawalCents = Math.round(Number($('global-payout-min').value) * 100);
+          if (!Number.isSafeInteger(minWithdrawalCents) || minWithdrawalCents < 1) return BC.toast('Enter a valid minimum withdrawal');
+          const button = $('payout-settings-save');
+          BC.setLoading(button, true, 'Saving…');
+          try {
+            await BC.api('/admin/payout-settings', { method: 'PATCH', body: {
+              minWithdrawalCents, applyToAllMethods: $('payout-apply-all').checked,
+            } });
+            BC.toast('Payout settings saved');
+            await loadAll($('user-q').value.trim());
+            await BC.refresh();
+          } catch (error) { BC.toast(error.message || 'Could not save payout settings'); }
+          finally { BC.setLoading(button, false); }
+        });
 
        $('withdrawal-method-form').addEventListener('submit', async (event) => {
          event.preventDefault();
