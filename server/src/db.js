@@ -43,6 +43,27 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_hash);
 
+CREATE TABLE IF NOT EXISTS user_ips (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ip TEXT NOT NULL,
+  first_seen TEXT NOT NULL,
+  last_seen TEXT NOT NULL,
+  risk_score INTEGER,
+  vpn INTEGER,
+  proxy INTEGER,
+  tor INTEGER,
+  country TEXT,
+  isp TEXT,
+  checked_at TEXT,
+  PRIMARY KEY (user_id, ip)
+);
+CREATE TABLE IF NOT EXISTS user_security (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  registration_ip TEXT,
+  block_reason TEXT,
+  blocked_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS offers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   slug TEXT NOT NULL UNIQUE,
@@ -84,6 +105,21 @@ CREATE TABLE IF NOT EXISTS withdrawals (
 );
 CREATE INDEX IF NOT EXISTS idx_withdrawals_user ON withdrawals(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_withdrawals_status ON withdrawals(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_withdrawals_account ON withdrawals(method, account, status);
+
+CREATE TABLE IF NOT EXISTS payout_batches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  admin_id INTEGER NOT NULL REFERENCES users(id),
+  method TEXT NOT NULL,
+  account TEXT NOT NULL,
+  total_cents INTEGER NOT NULL,
+  transfer_reference TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS payout_batch_items (
+  withdrawal_id INTEGER PRIMARY KEY REFERENCES withdrawals(id),
+  batch_id INTEGER NOT NULL REFERENCES payout_batches(id)
+);
 
 CREATE TABLE IF NOT EXISTS withdrawal_methods (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -243,6 +279,7 @@ function migrateWithdrawals(db) {
       ALTER TABLE withdrawals_migrated RENAME TO withdrawals;
       CREATE INDEX idx_withdrawals_user ON withdrawals(user_id, created_at DESC);
       CREATE INDEX idx_withdrawals_status ON withdrawals(status, created_at);
+      CREATE INDEX idx_withdrawals_account ON withdrawals(method, account, status);
       COMMIT;
     `);
   } catch (error) {

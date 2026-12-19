@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { createApi } from './api.js';
 import { HttpError, parseCookies } from './lib.js';
+import { clientIp } from './ip-security.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -185,7 +186,7 @@ function notFound(res) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
+  const ip = clientIp(req);
   const secure = SECURE || req.headers['x-forwarded-proto'] === 'https';
   const origin = `${secure ? 'https' : 'http'}://${req.headers.host || 'localhost'}`;
   const cors = corsHeaders(req);
@@ -258,6 +259,9 @@ const server = http.createServer(async (req, res) => {
       setCookie: (cookie) => setCookies.push(cookie),
     };
 
+    if (user && !isAdminApi && !isCallback && !['/api/health', '/api/social-links', '/api/auth/logout', '/api/auth/login', '/api/auth/register'].includes(url.pathname)) {
+      await api.enforceMember(ctx);
+    }
     const result = (await match.handler(ctx, match.params)) || {};
     if (result.raw !== undefined) {
       res.writeHead(result.status || 200, securityHeaders({
