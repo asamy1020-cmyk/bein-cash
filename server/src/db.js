@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS withdrawal_methods (
   account_label TEXT NOT NULL DEFAULT 'Payment account',
   account_placeholder TEXT,
   icon TEXT,
-  min_cents INTEGER NOT NULL DEFAULT 500,
+  min_cents INTEGER NOT NULL DEFAULT 10,
   enabled INTEGER NOT NULL DEFAULT 1,
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -199,7 +199,7 @@ const OFFERS = [
 ];
 
 const SETTINGS = {
-  min_withdrawal_cents: '500',
+  min_withdrawal_cents: '10',
   referral_rate: '0.05',
   max_pending_withdrawals: '1',
   site_name: 'bein cash',
@@ -258,10 +258,10 @@ async function seed(db) {
   for (const [key, value] of Object.entries(SETTINGS)) insertSetting.run(key, value);
 
   const withdrawalMethods = [
-    ['paypal', 'PayPal', 'Receive your payout at a PayPal email address.', 'PayPal email', 'you@example.com', '▣', 500, 1, 10],
-    ['bitcoin', 'Bitcoin', 'Receive your payout at a Bitcoin wallet address.', 'Bitcoin wallet address', 'bc1… or wallet address', '₿', 500, 1, 20],
-    ['bank', 'Bank transfer', 'Receive your payout in a bank account.', 'Bank account details', 'Account name, IBAN, or account number', '▤', 1000, 1, 30],
-    ['giftcard', 'Gift card', 'Receive a digital gift card by email.', 'Gift card email', 'you@example.com', '▤', 500, 1, 40],
+    ['paypal', 'PayPal', 'Receive your payout at a PayPal email address.', 'PayPal email', 'you@example.com', '▣', 10, 1, 10],
+    ['bitcoin', 'Bitcoin', 'Receive your payout at a Bitcoin wallet address.', 'Bitcoin wallet address', 'bc1… or wallet address', '₿', 10, 1, 20],
+    ['bank', 'Bank transfer', 'Receive your payout in a bank account.', 'Bank account details', 'Account name, IBAN, or account number', '▤', 10, 1, 30],
+    ['giftcard', 'Gift card', 'Receive a digital gift card by email.', 'Gift card email', 'you@example.com', '▤', 10, 1, 40],
   ];
   const insertWithdrawalMethod = db.prepare(
     `INSERT OR IGNORE INTO withdrawal_methods
@@ -269,6 +269,17 @@ async function seed(db) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const method of withdrawalMethods) insertWithdrawalMethod.run(...method);
+
+  // One-time requested reset. Later administrator edits must survive restarts.
+  if (!db.prepare('SELECT 1 FROM settings WHERE key = ?').get('payout_minimum_10c_v1')) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('UPDATE settings SET value = ? WHERE key = ?').run('10', 'min_withdrawal_cents');
+      db.prepare('UPDATE withdrawal_methods SET min_cents = 10').run();
+      insertSetting.run('payout_minimum_10c_v1', 'done');
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
+  }
 
   const offerCount = db.prepare('SELECT COUNT(*) AS c FROM offers').get().c;
   if (!offerCount) {

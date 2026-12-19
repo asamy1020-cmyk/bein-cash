@@ -73,8 +73,8 @@ export function createApi(db) {
     accountLabel: row.account_label || 'Payment account',
     accountPlaceholder: row.account_placeholder || '',
     icon: row.icon || '▣',
-    minCents: row.min_cents,
-    min: money(row.min_cents),
+    minCents: Math.max(row.min_cents, Number(getSetting('min_withdrawal_cents', '10'))),
+    min: money(Math.max(row.min_cents, Number(getSetting('min_withdrawal_cents', '10')))),
     enabled: Boolean(row.enabled),
     sortOrder: row.sort_order,
   });
@@ -93,7 +93,7 @@ export function createApi(db) {
     const accountLabel = clampString(body.accountLabel ?? current?.account_label ?? 'Payment account', 2, 80);
     const accountPlaceholder = textOrNull(body.accountPlaceholder ?? current?.account_placeholder, 160);
     const icon = textOrNull(body.icon ?? current?.icon ?? '▣', 4) || '▣';
-    const minCents = Number(body.minCents ?? current?.min_cents ?? 500);
+    const minCents = Number(body.minCents ?? current?.min_cents ?? getSetting('min_withdrawal_cents', '10'));
     const sortOrder = Number(body.sortOrder ?? current?.sort_order ?? 0);
     assert(name, 400, 'Enter a withdrawal method name', 'invalid_method_name');
     assert(slug && /^[a-z0-9][a-z0-9-]{1,49}$/.test(slug), 400, 'Use a valid method key', 'invalid_method_key');
@@ -520,8 +520,9 @@ export function createApi(db) {
       .prepare("SELECT COUNT(*) AS c FROM users WHERE referred_by = ? AND status = 'active'")
       .get(user.id).c;
     const completedOffers = db
-      .prepare("SELECT COUNT(*) AS c FROM completions WHERE user_id = ? AND status = 'approved'")
-      .get(user.id).c;
+      .prepare(`SELECT (SELECT COUNT(*) FROM completions WHERE user_id = ? AND status = 'approved')
+        + (SELECT COUNT(*) FROM offerwall_conversions WHERE user_id = ? AND status = 'credited') AS c`)
+      .get(user.id, user.id).c;
     const pendingWithdrawals = db
       .prepare("SELECT COUNT(*) AS c FROM withdrawals WHERE user_id = ? AND status IN ('pending','approved')")
       .get(user.id).c;
@@ -535,7 +536,7 @@ export function createApi(db) {
         completedOffers,
         pendingWithdrawals,
       },
-      minWithdrawalCents: Number(getSetting('min_withdrawal_cents', '500')),
+      minWithdrawalCents: Number(getSetting('min_withdrawal_cents', '10')),
     };
   }
 
@@ -866,6 +867,32 @@ export function createApi(db) {
     };
   });
 
+  route('GET', '/api/completed-offers', (ctx) => {
+    const user = requireUser(ctx);
+    const numberParam = (key, fallback, max) => {
+      const value = Number(ctx.url.searchParams.get(key) ?? fallback);
+      return Number.isSafeInteger(value) && value >= 0 ? Math.min(value, max) : fallback;
+    };
+    const limit = Math.max(1, numberParam('limit', 25, 100));
+    const offset = numberParam('offset', 0, 1_000_000);
+    const query = `
+      SELECT c.id, 'offer' AS source, o.title, o.provider, c.reward_cents, c.created_at
+      FROM completions c JOIN offers o ON o.id = c.offer_id
+      WHERE c.user_id = ? AND c.status = 'approved'
+      UNION ALL
+      SELECT oc.id, 'offerwall' AS source, COALESCE(oc.offer_name, 'Offer completed') AS title,
+             p.name AS provider, oc.reward_cents, oc.created_at
+      FROM offerwall_conversions oc JOIN offerwall_providers p ON p.id = oc.provider_id
+      WHERE oc.user_id = ? AND oc.status = 'credited'`;
+    const totals = db.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(reward_cents), 0) AS earnedCents FROM (${query})`).get(user.id, user.id);
+    const rows = db.prepare(`SELECT * FROM (${query}) ORDER BY created_at DESC, source ASC, id DESC LIMIT ? OFFSET ?`).all(user.id, user.id, limit, offset);
+    return { body: {
+      ...totals, limit, offset, hasMore: offset + rows.length < totals.total,
+      offers: rows.map((row) => ({ id: row.id, source: row.source, title: row.title, provider: row.provider,
+        status: 'completed', amountCents: row.reward_cents, amount: money(row.reward_cents), date: row.created_at })),
+    } };
+  });
+
   /* ------------------------------------------------------------ withdrawals */
 
   route('GET', '/api/withdrawal-methods', (ctx) => {
@@ -908,7 +935,7 @@ export function createApi(db) {
     const account = clampString(body.account, 3, 200);
     const amount = Number(body.amountCents);
     const methodRow = db.prepare('SELECT * FROM withdrawal_methods WHERE slug = ? AND enabled = 1').get(method);
-    const min = Number(methodRow?.min_cents || 0);
+    const min = Math.max(Number(methodRow?.min_cents || 0), Number(getSetting('min_withdrawal_cents', '10')));
     const maxPending = Number(getSetting('max_pending_withdrawals', '1'));
 
     assert(methodRow, 400, 'Choose an available withdrawal method', 'invalid_method');
@@ -1057,6 +1084,28 @@ export function createApi(db) {
         },
       },
     };
+  });
+
+  route('GET', '/api/admin/payout-settings', (ctx) => {
+    requireAdmin(ctx);
+    return { body: { minWithdrawalCents: Number(getSetting('min_withdrawal_cents', '10')) } };
+  });
+
+  route('PATCH', '/api/admin/payout-settings', (ctx) => {
+    const admin = requireAdmin(ctx);
+    const minCents = ctx.body?.minWithdrawalCents;
+    assert(Number.isSafeInteger(minCents) && minCents >= 1 && minCents <= 100_000_000,
+      400, 'Enter a valid minimum withdrawal', 'invalid_minimum');
+    const applyToAllMethods = ctx.body?.applyToAllMethods === true;
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+        .run('min_withdrawal_cents', String(minCents));
+      if (applyToAllMethods) db.prepare('UPDATE withdrawal_methods SET min_cents = ?, updated_at = ?').run(minCents, nowIso());
+      audit(admin.id, 'payout_settings.update', 'settings:min_withdrawal_cents', { minCents, applyToAllMethods });
+      db.exec('COMMIT');
+    } catch (error) { db.exec('ROLLBACK'); throw error; }
+    return { body: { minWithdrawalCents: minCents } };
   });
 
   route('GET', '/api/admin/withdrawal-methods', (ctx) => {
