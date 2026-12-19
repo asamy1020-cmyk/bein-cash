@@ -261,7 +261,7 @@
     </main>
     <div id="toast" class="toast" role="status"></div>
   </div>
-   <script src="portal-api.js?v=5"></script>
+   <script src="portal-api.js?v=6"></script>
   <script src="portal.js?v=2"></script>
   <script>
     (async () => {
@@ -411,7 +411,7 @@
                 : `<button class="btn sm ${u.status === 'active' ? 'danger' : 'green'}" data-action="user-status" data-id="${u.id}" data-status="${u.status === 'active' ? 'suspended' : 'active'}">${u.status === 'active' ? 'Suspend' : 'Activate'}</button>`;
               return `<tr>
                 <td class="strong">#${u.id}</td>
-                <td class="strong">${BC.escape(u.name)}</td>
+                <td class="strong"><button class="member-detail-link" type="button" data-member-detail="${u.id}" translate="no">${BC.escape(u.name)}</button></td>
                 <td class="muted">${BC.escape(u.email)}</td>
                 <td style="text-transform:capitalize">${BC.escape(u.role)}</td>
                 <td>${BC.statusPill(u.status)}</td>
@@ -664,6 +664,8 @@
         }
       };
 
+      document.addEventListener('bc:adminrefresh', () => loadAll($('user-q').value.trim()));
+
       const runAction = async (url, body, successMessage, method = 'POST') => {
         try {
           await BC.api(url, { method, body: body || {} });
@@ -852,5 +854,6 @@
       await loadAll();
     })();
   </script>
+  <script src="admin-features.js?v=1" defer></script>
 </body>
 </html>

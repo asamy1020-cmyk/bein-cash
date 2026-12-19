@@ -67,9 +67,9 @@
         </article>
       </section>
 
-      <section class="panel recent-panel" id="activity">
-        <div class="panel-heading"><h2>Completed offers</h2><a href="earn/offerwalls/" class="view-all">Open offer walls <span>→</span></a></div>
-        <div class="recent-list" id="recent-list"></div>
+      <section class="panel recent-panel" id="community">
+        <div class="panel-heading"><h2>Connect with us</h2><a href="support/" class="view-all">Support <span>→</span></a></div>
+        <div class="social-links" id="social-links"><p class="loading">Loading…</p></div>
       </section>
 
       <section class="panel" style="margin-top:20px;padding:20px">
@@ -95,7 +95,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="app-data.js"></script>
-  <script src="portal-api.js?v=5"></script>
+  <script src="portal-api.js?v=6"></script>
   <script src="portal.js?v=2"></script>
   <script>
     (async () => {
@@ -135,19 +135,6 @@
           : '<p class="loading">No completed offers yet. Complete an offer to see it here.</p>';
       };
 
-      const renderRecent = (items) => {
-        const list = document.getElementById('recent-list');
-        if (!items.length) {
-           list.innerHTML = '<p class="loading" style="grid-column:1/-1">No completed offers yet. Complete an offer to see it here.</p>';
-          return;
-        }
-        list.innerHTML = items.slice(0, 6).map((item, index) => `
-           <a class="recent-row" href="rewards/">
-            <span class="person-avatar tone-${index % 5}">${A.esc(item.initial)}</span>
-            <span class="offer-copy"><strong>${A.esc(item.title)}</strong><small>${A.esc(item.provider)} <i>•</i> ${A.esc(item.date)}${item.status ? ' • ' + A.esc(item.status) : ''}</small></span>
-            <b class="amount">${A.esc(item.amount)}</b>
-          </a>`).join('');
-      };
 
       const renderStreak = (days) => {
         document.getElementById('streak-count').textContent = `${days} ${days === 1 ? 'day' : 'days'}`;
@@ -201,14 +188,6 @@
           ]);
            renderWalls(wallsRes.offerwalls || []);
           renderCompleted(completedRes);
-          renderRecent(completedRes.offers.map((a) => ({
-            title: a.title,
-            provider: a.provider,
-            date: BC.fmtDate(a.date),
-            amount: a.amount,
-            status: a.status,
-            initial: (a.title || 'O').charAt(0).toUpperCase(),
-          })));
           renderStreak(rewardsRes.streak || 0);
           renderChart(txRes.transactions || []);
         } catch (error) {
@@ -222,10 +201,10 @@
            icon: '✦',
          })));
         renderCompleted({ total: 0, earnedCents: 0, offers: [] });
-        renderRecent([]);
         renderStreak(0);
       }
     })();
   </script>
+  <script src="social-links.js?v=1" defer></script>
 </body>
 </html>

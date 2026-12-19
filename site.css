@@ -22,6 +22,35 @@
 .completion-summary .completion-total { display: flex; justify-content: space-between; gap: 12px; margin: 15px 0 4px; color: #602483; font-size: 13px; }
 .completion-summary .view-all { display: inline-block; margin-top: 14px; }
 .bottom-nav b { text-align: center; }
+.feature-card { margin-block-end: 18px; min-width: 0; }
+.grid > .card { min-width: 0; }
+.card-head { flex-wrap: wrap; }
+.card-head h2 { overflow-wrap: anywhere; }
+.feature-search { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.feature-search input { flex: 1; min-width: 180px; }
+.social-setting { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 15px; }
+.member-detail-link { border: 0; padding: 0; color: #602483; background: transparent; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.admin-detail-dialog { width: min(980px, calc(100% - 24px)); max-height: 90vh; overflow: auto; border: 1px solid #e7dfef; border-radius: 18px; padding: 24px; color: #171a28; background: white; }
+.admin-detail-dialog::backdrop { background: #18102685; }
+.admin-detail-dialog h3 { font-size: 15px; margin-block: 22px 12px; }
+.admin-detail-dialog p { font-size: 12px; line-height: 1.8; }
+.admin-detail-dialog .form { margin-block: 18px; }
+.admin-detail-dialog .mono { overflow-wrap: anywhere; }
+.batch-total { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding-block: 18px; font-size: 13px; }
+.batch-total strong { color: #602483; font-size: 20px; }
+.social-links { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; padding: 24px 4px 14px; }
+.social-icon { display: flex; align-items: center; flex-direction: column; justify-content: center; gap: 9px; width: 106px; padding: 16px 10px; border: 1px solid #ececf3; border-radius: 16px; font-size: 12px; font-weight: 600; transition: transform .15s; }
+.social-icon:hover { transform: translateY(-3px); }
+.social-icon:focus-visible { outline: 3px solid #602483; outline-offset: 3px; }
+.social-icon svg { width: 35px; height: 35px; }
+.social-facebook { color: #0866ff; background: #f4f8ff; }
+.social-telegram { color: #229ed9; background: #f1faff; }
+.social-youtube { color: #df0018; background: #fff5f5; }
+.social-whatsapp { color: #087e42; background: #f1fcf5; }
+.security-screen { position: fixed; inset: 0; z-index: 2000; background: #faf8fd; display: grid; place-items: center; padding: 22px; }
+.security-screen > div { max-width: 520px; background: white; border: 1px solid #e6d9ef; border-radius: 18px; padding: 30px; text-align: center; }
+.security-screen h1 { font-size: 23px; }
+.security-screen p { line-height: 1.9; }
 .site-logo, input[type='email'], input[type='url'], input[type='password'], input[type='number'], input[autocomplete='username'], input[data-referral-link], #referral-link, #ref, #withdrawal-method-slug, #provider-api-token, #provider-secret, #provider-wall-url, #provider-app-id, .mono, .code-chip { direction: ltr; unicode-bidi: isolate; }
 [data-balance], [data-balance-pending], [data-balance-lifetime], [data-balance-referral], .amount, .reward, .points { unicode-bidi: isolate; }
 
@@ -59,4 +88,7 @@ html[dir='rtl'] :is(.card-head, .panel-heading, .referral-meta) { flex-wrap: wra
   html[dir='rtl'] .chat-button { left: 15px; }
   .bottom-nav a { min-width: 0; flex: 1; }
   .bottom-nav b { font-size: 8px; line-height: 1.4; white-space: normal; }
+  .admin-detail-dialog { padding: 16px; }
+  .social-setting { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .social-icon { width: 88px; }
 }
