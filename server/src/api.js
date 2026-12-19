@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import {
   HttpError,
   assert,
@@ -63,6 +64,357 @@ export function createApi(db) {
     description: row.description,
     completions: row.completions ?? 0,
   });
+
+  /* ------------------------------------------------------- offerwall walls */
+  const OFFERWALL_TYPES = ['bitlabs', 'adgate', 'ayetstudios', 'torox', 'custom'];
+  const OFFERWALL_DEFAULTS = {
+    bitlabs: {
+      name: 'BitLabs',
+      icon: '◈',
+      accent: 'green',
+      tag: 'Survey rewards',
+      badge: 'Verified',
+      description: 'Answer short surveys matched to your profile and receive points quickly.',
+    },
+    adgate: {
+      name: 'AdGate Rewards',
+      icon: '✦',
+      accent: '',
+      tag: 'Fast tracking',
+      badge: 'Popular',
+      description: 'Games, app installs, surveys, and special promotions updated every day.',
+    },
+    ayetstudios: {
+      name: 'AyetStudios',
+      icon: '♢',
+      accent: 'orange',
+      tag: 'High rewards',
+      badge: 'New',
+      description: 'Discover app trials, shopping tasks, and high value limited time offers.',
+    },
+    torox: {
+      name: 'Torox (OfferToro)',
+      icon: '◆',
+      accent: '',
+      tag: 'Mobile offers',
+      badge: 'Top',
+      description: 'Complete app installs, games, and tasks from Torox.',
+    },
+    custom: {
+      name: 'Offerwall partner',
+      icon: '★',
+      accent: '',
+      tag: 'Offerwall',
+      badge: 'Live',
+      description: 'More offers from our partner network.',
+    },
+  };
+
+  const textOrNull = (value, max) => {
+    const text = String(value ?? '').trim();
+    return text ? text.slice(0, max) : null;
+  };
+
+  const sameSecret = (left, right) => {
+    const a = Buffer.from(String(left || ''));
+    const b = Buffer.from(String(right || ''));
+    return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  };
+
+  const offerwallPublic = (row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    type: row.type,
+    description: row.description,
+    tag: row.tag,
+    badge: row.badge,
+    icon: row.icon,
+    accent: row.accent || '',
+  });
+
+  const callbackUrlFor = (row, origin) => {
+    const base = `${origin}/api/offerwalls/callback/${row.slug}`;
+    const key = encodeURIComponent(row.callback_token || '');
+    switch (row.type) {
+      case 'bitlabs':
+        return `${base}?user_id=[%USER:UID%]&reward=[%VALUE:CURRENCY%]&transaction_id=[%TX%]`;
+      case 'adgate':
+        return `${base}?user_id={s1}&reward={points}&transaction_id={conversion_id}&state={state}&key=${key}`;
+      case 'ayetstudios':
+        return `${base}?user_id={external_identifier}&reward={currency_amount}&transaction_id={transaction_id}&key=${key}`;
+      case 'torox':
+        return `${base}?id={id}&oid={oid}&user_id={user_id}&amount={amount}&sig={sig}`;
+      default:
+        return `${base}?user_id={USER_ID}&reward={REWARD}&transaction_id={TRANSACTION_ID}&key=${key}`;
+    }
+  };
+
+  const offerwallAdmin = (row, ctx) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    type: row.type,
+    appId: row.app_id || '',
+    wallUrl: row.wall_url || '',
+    icon: row.icon || '',
+    accent: row.accent || '',
+    description: row.description || '',
+    tag: row.tag || '',
+    badge: row.badge || '',
+    enabled: Boolean(row.enabled),
+    sortOrder: row.sort_order,
+    pointsPerUsd: row.points_per_usd,
+    rewardUnit: row.reward_unit,
+    apiTokenSet: Boolean(row.api_token),
+    secretSet: Boolean(row.secret),
+    callbackUrl: callbackUrlFor(row, ctx.origin),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  });
+
+  const validateOfferwallConfig = (row) => {
+    assert(OFFERWALL_TYPES.includes(row.type), 400, 'Choose a valid offerwall provider type', 'invalid_provider');
+    if (row.type === 'bitlabs') {
+      assert(row.api_token, 400, 'BitLabs requires an app token so members can open the wall', 'provider_config');
+      assert(row.secret, 400, 'BitLabs requires an app secret to verify callback hashes', 'provider_config');
+    } else if (row.type === 'adgate') {
+      assert(row.app_id, 400, 'AdGate Media requires your wall code', 'provider_config');
+    } else if (row.type === 'ayetstudios') {
+      assert(row.app_id, 400, 'AyetStudios requires your adSlot ID', 'provider_config');
+    } else if (row.type === 'torox') {
+      assert(row.app_id, 400, 'Torox requires your placement ID', 'provider_config');
+      assert(row.api_token, 400, 'Torox requires your app token', 'provider_config');
+      assert(row.secret, 400, 'Torox requires your placement key for callback signatures', 'provider_config');
+    } else if (row.type === 'custom') {
+      assert(/^https?:\/\//i.test(row.wall_url || ''), 400, 'Custom offerwall requires an http(s) wall URL template', 'provider_config');
+      assert(/\{(userId|userIdEncoded|uid)\}/.test(row.wall_url || ''), 400, 'Custom wall URL must include {userId} or {userIdEncoded}', 'provider_config');
+    }
+  };
+
+  async function buildOfferwallUrl(provider, user) {
+    const uid = String(user.id);
+    const uidEncoded = encodeURIComponent(uid);
+    if (provider.type === 'bitlabs') {
+      assert(provider.api_token, 400, 'BitLabs wall is not configured yet', 'provider_not_configured');
+      return `https://web.bitlabs.ai/?uid=${uidEncoded}&token=${encodeURIComponent(provider.api_token)}`;
+    }
+    if (provider.type === 'adgate') {
+      assert(provider.app_id, 400, 'AdGate wall is not configured yet', 'provider_not_configured');
+      return `https://wall.adgaterewards.com/${encodeURIComponent(provider.app_id)}/${uidEncoded}`;
+    }
+    if (provider.type === 'ayetstudios') {
+      assert(provider.app_id, 400, 'AyetStudios wall is not configured yet', 'provider_not_configured');
+      return `https://offerwall.ayet.io/offers?adSlot=${encodeURIComponent(provider.app_id)}&externalIdentifier=${uidEncoded}`;
+    }
+    if (provider.type === 'torox') {
+      assert(provider.app_id && provider.api_token, 400, 'Torox wall is not configured yet', 'provider_not_configured');
+      try {
+        const response = await fetch(
+          `https://api.wall.torox.io/partner/session?placement_id=${encodeURIComponent(provider.app_id)}&token=${encodeURIComponent(provider.api_token)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ player: { uid } }),
+            signal: AbortSignal.timeout(10000),
+          },
+        );
+        const data = await response.json().catch(() => null);
+        assert(response.ok && data?.wall_url, 502, data?.message || 'Torox did not return an offerwall link', 'provider_error');
+        return data.wall_url;
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
+        throw new HttpError(502, 'Could not reach Torox right now. Please try again shortly.', 'provider_error');
+      }
+    }
+    if (provider.type === 'custom') {
+      assert(provider.wall_url, 400, 'Custom wall URL is not configured yet', 'provider_not_configured');
+      return provider.wall_url
+        .replaceAll('{userIdEncoded}', uidEncoded)
+        .replaceAll('{userId}', uid)
+        .replaceAll('{uid}', uid)
+        .replaceAll('{appId}', encodeURIComponent(provider.app_id || ''))
+        .replaceAll('{token}', encodeURIComponent(provider.api_token || ''));
+    }
+    throw new HttpError(400, 'Unsupported offerwall provider type', 'invalid_provider');
+  }
+
+  const callbackParams = (ctx) => {
+    const out = {};
+    for (const [key, value] of ctx.url.searchParams) out[key] = value;
+    if (ctx.body && typeof ctx.body === 'object' && !Array.isArray(ctx.body)) {
+      for (const [key, value] of Object.entries(ctx.body)) {
+        if (out[key] === undefined && (typeof value === 'string' || typeof value === 'number')) out[key] = String(value);
+      }
+    }
+    return out;
+  };
+
+  const firstParam = (params, names) => {
+    for (const name of names) {
+      const value = params[name];
+      if (value !== undefined && value !== null && String(value).trim() !== '') return String(value).trim();
+    }
+    return '';
+  };
+
+  function verifyOfferwallSignature(provider, ctx, params) {
+    if (provider.type === 'bitlabs') {
+      assert(provider.secret, 403, 'Callback verification is not configured', 'invalid_signature');
+      const raw = `${ctx.origin}${ctx.req.url}`;
+      const marker = '&hash=';
+      const index = raw.lastIndexOf(marker);
+      assert(index > 0, 403, 'Missing callback signature', 'invalid_signature');
+      const base = raw.slice(0, index);
+      const provided = raw.slice(index + marker.length).toLowerCase();
+      const expected = crypto.createHmac('sha1', provider.secret).update(base).digest('hex');
+      assert(sameSecret(provided, expected), 403, 'Invalid callback signature', 'invalid_signature');
+      return;
+    }
+    if (provider.type === 'torox') {
+      assert(provider.secret, 403, 'Callback verification is not configured', 'invalid_signature');
+      const oid = firstParam(params, ['oid']);
+      const userId = firstParam(params, ['user_id', 'userId', 'uid']);
+      const signature = firstParam(params, ['sig', 'signature', 'hash']).toLowerCase();
+      assert(oid && userId && signature, 403, 'Missing callback signature', 'invalid_signature');
+      const expected = crypto.createHash('md5').update(`${oid}-${userId}-${provider.secret}`).digest('hex');
+      assert(sameSecret(signature, expected), 403, 'Invalid callback signature', 'invalid_signature');
+      return;
+    }
+    const key = firstParam(params, ['key', 'token']);
+    assert(provider.callback_token && sameSecret(key, provider.callback_token), 403, 'Invalid callback token', 'invalid_signature');
+  }
+
+  function handleOfferwallCallback(ctx, params) {
+    const slug = String(params.slug || '').toLowerCase();
+    const provider = db.prepare('SELECT * FROM offerwall_providers WHERE slug = ?').get(slug);
+    assert(provider, 404, 'Offerwall provider not found', 'not_found');
+    const cb = callbackParams(ctx);
+    verifyOfferwallSignature(provider, ctx, cb);
+
+    const status = firstParam(cb, ['state', 'status']).toLowerCase();
+    const isChargeback =
+      ['1', 'true', 'yes'].includes(firstParam(cb, ['is_chargeback']).toLowerCase()) ||
+      firstParam(cb, ['callback_type']).toLowerCase() === 'chargeback';
+    if (isChargeback || ['pending', 'rejected', 'reversed', 'chargeback', 'declined'].includes(status)) {
+      return { body: { ok: true, credited: false }, raw: '1' };
+    }
+
+    const uidRaw = firstParam(cb, ['user_id', 'uid', 'userId', 'external_identifier', 'externalIdentifier']);
+    const txId = firstParam(cb, ['transaction_id', 'transactionId', 'tx', 'txid', 'id', 'conversion_id', 'conversionId']);
+    const rewardRaw = firstParam(cb, ['reward', 'amount', 'points', 'currency_amount', 'value']);
+    assert(/^\d+$/.test(uidRaw), 400, 'Invalid user ID in callback', 'invalid_user');
+    assert(txId, 400, 'Missing transaction ID in callback', 'invalid_transaction');
+    assert(rewardRaw !== '', 400, 'Missing reward in callback', 'invalid_reward');
+
+    const rewardValue = Number(String(rewardRaw).replace(',', '.'));
+    assert(Number.isFinite(rewardValue), 400, 'Invalid reward in callback', 'invalid_reward');
+    const user = getUser(Number(uidRaw));
+    assert(user, 404, 'User not found', 'user_not_found');
+
+    const pointsPerUsd = Number(provider.points_per_usd) > 0 ? Number(provider.points_per_usd) : 100;
+    const rewardCents =
+      provider.reward_unit === 'usd'
+        ? Math.round(rewardValue * 100)
+        : provider.reward_unit === 'cents'
+          ? Math.round(rewardValue)
+          : Math.round((rewardValue * 100) / pointsPerUsd);
+    if (rewardValue <= 0 || rewardCents <= 0) {
+      return { body: { ok: true, credited: false }, raw: '1' };
+    }
+    assert(rewardCents <= 10_000_000, 400, 'Reward is too large', 'invalid_reward');
+
+    const offerName = textOrNull(
+      firstParam(cb, ['offer_name', 'offer_title', 'o_name', 'offer', 'event_name', 'vc_title']),
+      120,
+    );
+    const existing = db
+      .prepare('SELECT id FROM offerwall_conversions WHERE provider_id = ? AND transaction_id = ?')
+      .get(provider.id, txId);
+    if (existing) return { body: { ok: true, credited: false, duplicate: true }, raw: '1' };
+
+    const stamp = nowIso();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const again = db
+        .prepare('SELECT id FROM offerwall_conversions WHERE provider_id = ? AND transaction_id = ?')
+        .get(provider.id, txId);
+      if (again) {
+        db.exec('COMMIT');
+        return { body: { ok: true, credited: false, duplicate: true }, raw: '1' };
+      }
+      const safePayload = Object.fromEntries(
+        Object.entries(cb).filter(([key]) => !['key', 'token', 'secret', 'hash', 'sig', 'signature'].includes(key)),
+      );
+      const info = db
+        .prepare(
+          `INSERT INTO offerwall_conversions
+           (provider_id, user_id, transaction_id, provider_reward, reward_cents, offer_name, raw_payload, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          provider.id,
+          user.id,
+          txId,
+          rewardValue,
+          rewardCents,
+          offerName,
+          JSON.stringify(safePayload).slice(0, 2000),
+          stamp,
+        );
+      const conversionId = Number(info.lastInsertRowid);
+      db.prepare(
+        'UPDATE balances SET available_cents = available_cents + ?, lifetime_cents = lifetime_cents + ?, updated_at = ? WHERE user_id = ?',
+      ).run(rewardCents, rewardCents, stamp, user.id);
+      db.prepare(
+        'INSERT INTO transactions (user_id, type, amount_cents, status, description, ref_type, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        user.id,
+        'offerwall_reward',
+        rewardCents,
+        'completed',
+        `${provider.name}: ${offerName || 'Offer completed'}`,
+        'offerwall',
+        conversionId,
+        stamp,
+      );
+
+      if (user.referred_by) {
+        const rate = Number(getSetting('referral_rate', '0.05'));
+        const commission = Math.floor(rewardCents * rate);
+        if (commission > 0) {
+          db.prepare(
+            'UPDATE balances SET available_cents = available_cents + ?, referral_cents = referral_cents + ?, updated_at = ? WHERE user_id = ?',
+          ).run(commission, commission, stamp, user.referred_by);
+          db.prepare(
+            'INSERT INTO referral_earnings (user_id, from_user_id, completion_id, amount_cents, created_at) VALUES (?, ?, ?, ?, ?)',
+          ).run(user.referred_by, user.id, null, commission, stamp);
+          db.prepare(
+            'INSERT INTO transactions (user_id, type, amount_cents, status, description, ref_type, ref_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          ).run(
+            user.referred_by,
+            'referral_commission',
+            commission,
+            'completed',
+            'Referral commission',
+            'offerwall',
+            conversionId,
+            stamp,
+          );
+        }
+      }
+      db.exec('COMMIT');
+      audit(user.id, 'offerwall.credit', `offerwall:${conversionId}`, {
+        provider: provider.slug,
+        rewardCents,
+        transactionId: txId,
+      });
+      return { body: { ok: true, credited: true, rewardCents }, raw: '1' };
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
 
   const requireUser = (ctx) => {
     assert(ctx.user, 401, 'Please sign in to continue', 'unauthenticated');
@@ -363,20 +715,53 @@ export function createApi(db) {
     };
   });
 
+  route('GET', '/api/offerwalls', (ctx) => {
+    requireUser(ctx);
+    const rows = db
+      .prepare('SELECT * FROM offerwall_providers WHERE enabled = 1 ORDER BY sort_order ASC, id ASC')
+      .all();
+    return { body: { offerwalls: rows.map(offerwallPublic) } };
+  });
+
+  route('POST', '/api/offerwalls/:slug/open', async (ctx, params) => {
+    const user = requireUser(ctx);
+    const provider = db
+      .prepare('SELECT * FROM offerwall_providers WHERE slug = ? AND enabled = 1')
+      .get(String(params.slug || '').toLowerCase());
+    assert(provider, 404, 'Offerwall not found or disabled', 'not_found');
+    const url = await buildOfferwallUrl(provider, user);
+    return { body: { url, provider: offerwallPublic(provider) } };
+  });
+
+  route('GET', '/api/offerwalls/callback/:slug', (ctx, params) => handleOfferwallCallback(ctx, params));
+  route('POST', '/api/offerwalls/callback/:slug', (ctx, params) => handleOfferwallCallback(ctx, params));
+
   route('GET', '/api/activity', (ctx) => {
     const user = requireUser(ctx);
     const limit = Math.min(Math.max(Number(ctx.url.searchParams.get('limit') || 8), 1), 50);
     const rows = db
       .prepare(
-        `SELECT c.id, c.status, c.reward_cents, c.created_at, o.title, o.provider
-         FROM completions c JOIN offers o ON o.id = c.offer_id
-         WHERE c.user_id = ? ORDER BY c.id DESC LIMIT ?`,
+        `SELECT id, status, reward_cents, created_at, title, provider, source FROM (
+           SELECT c.id AS id, c.status AS status, c.reward_cents AS reward_cents, c.created_at AS created_at,
+                  o.title AS title, o.provider AS provider, 'offer' AS source
+           FROM completions c JOIN offers o ON o.id = c.offer_id
+           WHERE c.user_id = ?
+           UNION ALL
+           SELECT oc.id AS id,
+                  CASE oc.status WHEN 'credited' THEN 'completed' ELSE oc.status END AS status,
+                  oc.reward_cents AS reward_cents, oc.created_at AS created_at,
+                  COALESCE(oc.offer_name, 'Offer completed') AS title, p.name AS provider, 'offerwall' AS source
+           FROM offerwall_conversions oc JOIN offerwall_providers p ON p.id = oc.provider_id
+           WHERE oc.user_id = ?
+         )
+         ORDER BY created_at DESC, id DESC LIMIT ?`,
       )
-      .all(user.id, limit);
+      .all(user.id, user.id, limit);
     return {
       body: {
         activity: rows.map((row) => ({
           id: row.id,
+          source: row.source,
           title: row.title,
           provider: row.provider,
           status: row.status,
@@ -864,6 +1249,173 @@ export function createApi(db) {
     db.prepare('UPDATE offers SET title = ?, reward_cents = ?, status = ? WHERE id = ?').run(title, reward, status, offer.id);
     audit(admin.id, 'offer.update', `offer:${offer.id}`, { status, reward });
     return { body: { ok: true } };
+  });
+
+  route('GET', '/api/admin/offerwalls', (ctx) => {
+    requireAdmin(ctx);
+    const rows = db.prepare('SELECT * FROM offerwall_providers ORDER BY sort_order ASC, id ASC').all();
+    return {
+      body: {
+        offerwalls: rows.map((row) => offerwallAdmin(row, ctx)),
+        types: OFFERWALL_TYPES,
+        presets: OFFERWALL_DEFAULTS,
+      },
+    };
+  });
+
+  route('POST', '/api/admin/offerwalls', (ctx) => {
+    const admin = requireAdmin(ctx);
+    const body = ctx.body || {};
+    const type = OFFERWALL_TYPES.includes(body.type) ? body.type : 'custom';
+    const defaults = OFFERWALL_DEFAULTS[type];
+    const name = clampString(body.name || defaults.name, 2, 80);
+    assert(name, 400, 'Enter a provider name', 'invalid_name');
+    const pointsPerUsd =
+      body.pointsPerUsd === undefined || body.pointsPerUsd === '' ? 100 : Number(body.pointsPerUsd);
+    assert(Number.isFinite(pointsPerUsd) && pointsPerUsd > 0, 400, 'Points per $1 must be greater than 0', 'invalid_rate');
+    const rewardUnit = body.rewardUnit === undefined ? 'points' : body.rewardUnit;
+    assert(['points', 'usd', 'cents'].includes(rewardUnit), 400, 'Choose a valid reward unit', 'invalid_unit');
+    const accent = body.accent === undefined ? defaults.accent : body.accent;
+    assert(['', 'green', 'orange'].includes(accent), 400, 'Choose a valid card accent', 'invalid_accent');
+    const enabled = body.enabled === undefined ? 1 : body.enabled ? 1 : 0;
+    const sortOrder = body.sortOrder === undefined ? 0 : Number(body.sortOrder);
+    assert(Number.isInteger(sortOrder), 400, 'Sort order must be a whole number', 'invalid_sort');
+
+    const row = {
+      type,
+      name,
+      app_id: textOrNull(body.appId, 200),
+      api_token: textOrNull(body.apiToken, 500),
+      secret: textOrNull(body.secret, 500),
+      wall_url: textOrNull(body.wallUrl, 1000),
+      icon: textOrNull(body.icon, 8) || defaults.icon,
+      accent,
+      description: textOrNull(body.description, 500) || defaults.description,
+      tag: textOrNull(body.tag, 40) || defaults.tag,
+      badge: textOrNull(body.badge, 40) || defaults.badge,
+      enabled,
+      sort_order: sortOrder,
+      points_per_usd: pointsPerUsd,
+      reward_unit: rewardUnit,
+    };
+    validateOfferwallConfig(row);
+
+    let slug = String(body.slug || name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 50) || 'offerwall';
+    while (db.prepare('SELECT 1 FROM offerwall_providers WHERE slug = ?').get(slug)) {
+      slug = `${slug.slice(0, 43)}-${crypto.randomBytes(2).toString('hex')}`;
+    }
+    const callbackToken = randomToken(24);
+    const stamp = nowIso();
+    const info = db
+      .prepare(
+        `INSERT INTO offerwall_providers
+         (slug, name, type, app_id, api_token, secret, callback_token, wall_url, icon, accent, description, tag, badge, enabled, sort_order, points_per_usd, reward_unit, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        slug,
+        row.name,
+        row.type,
+        row.app_id,
+        row.api_token,
+        row.secret,
+        callbackToken,
+        row.wall_url,
+        row.icon,
+        row.accent,
+        row.description,
+        row.tag,
+        row.badge,
+        row.enabled,
+        row.sort_order,
+        row.points_per_usd,
+        row.reward_unit,
+        stamp,
+        stamp,
+      );
+    const saved = db.prepare('SELECT * FROM offerwall_providers WHERE id = ?').get(Number(info.lastInsertRowid));
+    audit(admin.id, 'offerwall.create', `offerwall:${saved.id}`, { type: saved.type, slug: saved.slug });
+    return { status: 201, body: { id: saved.id, provider: offerwallAdmin(saved, ctx) } };
+  });
+
+  route('PATCH', '/api/admin/offerwalls/:id', (ctx, params) => {
+    const admin = requireAdmin(ctx);
+    const row = db.prepare('SELECT * FROM offerwall_providers WHERE id = ?').get(Number(params.id));
+    assert(row, 404, 'Offerwall provider not found', 'not_found');
+    const body = ctx.body || {};
+    const next = { ...row };
+    if (body.type !== undefined) {
+      assert(OFFERWALL_TYPES.includes(body.type), 400, 'Choose a valid offerwall provider type', 'invalid_provider');
+      next.type = body.type;
+    }
+    if (body.name !== undefined) {
+      const name = clampString(body.name, 2, 80);
+      assert(name, 400, 'Enter a provider name', 'invalid_name');
+      next.name = name;
+    }
+    if (body.appId !== undefined) next.app_id = textOrNull(body.appId, 200);
+    if (body.wallUrl !== undefined) next.wall_url = textOrNull(body.wallUrl, 1000);
+    if (body.pointsPerUsd !== undefined) {
+      const pointsPerUsd = body.pointsPerUsd === '' ? NaN : Number(body.pointsPerUsd);
+      assert(Number.isFinite(pointsPerUsd) && pointsPerUsd > 0, 400, 'Points per $1 must be greater than 0', 'invalid_rate');
+      next.points_per_usd = pointsPerUsd;
+    }
+    if (body.rewardUnit !== undefined) {
+      assert(['points', 'usd', 'cents'].includes(body.rewardUnit), 400, 'Choose a valid reward unit', 'invalid_unit');
+      next.reward_unit = body.rewardUnit;
+    }
+    if (body.description !== undefined) next.description = textOrNull(body.description, 500);
+    if (body.tag !== undefined) next.tag = textOrNull(body.tag, 40);
+    if (body.badge !== undefined) next.badge = textOrNull(body.badge, 40);
+    if (body.icon !== undefined) next.icon = textOrNull(body.icon, 8);
+    if (body.accent !== undefined) {
+      assert(['', 'green', 'orange'].includes(body.accent), 400, 'Choose a valid card accent', 'invalid_accent');
+      next.accent = body.accent;
+    }
+    if (body.enabled !== undefined) next.enabled = body.enabled ? 1 : 0;
+    if (body.sortOrder !== undefined) {
+      const sortOrder = Number(body.sortOrder);
+      assert(Number.isInteger(sortOrder), 400, 'Sort order must be a whole number', 'invalid_sort');
+      next.sort_order = sortOrder;
+    }
+    if (typeof body.apiToken === 'string' && body.apiToken.trim()) next.api_token = body.apiToken.trim().slice(0, 500);
+    if (typeof body.secret === 'string' && body.secret.trim()) next.secret = body.secret.trim().slice(0, 500);
+    if (body.clearApiToken === true) next.api_token = null;
+    if (body.clearSecret === true) next.secret = null;
+    validateOfferwallConfig(next);
+
+    const stamp = nowIso();
+    db.prepare(
+      `UPDATE offerwall_providers SET
+         name = ?, type = ?, app_id = ?, api_token = ?, secret = ?, wall_url = ?, icon = ?, accent = ?,
+         description = ?, tag = ?, badge = ?, enabled = ?, sort_order = ?, points_per_usd = ?, reward_unit = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(
+      next.name,
+      next.type,
+      next.app_id,
+      next.api_token,
+      next.secret,
+      next.wall_url,
+      next.icon,
+      next.accent,
+      next.description,
+      next.tag,
+      next.badge,
+      next.enabled,
+      next.sort_order,
+      next.points_per_usd,
+      next.reward_unit,
+      stamp,
+      row.id,
+    );
+    const saved = db.prepare('SELECT * FROM offerwall_providers WHERE id = ?').get(row.id);
+    audit(admin.id, 'offerwall.update', `offerwall:${row.id}`, { enabled: Boolean(saved.enabled), type: saved.type });
+    return { body: { ok: true, provider: offerwallAdmin(saved, ctx) } };
   });
 
   route('GET', '/api/admin/tickets', (ctx) => {

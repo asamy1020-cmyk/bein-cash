@@ -99,6 +99,11 @@ async function readBody(req) {
   if (!chunks.length) return null;
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   if (!raw) return null;
+  const contentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (contentType === 'application/x-www-form-urlencoded') {
+    return Object.fromEntries(new URLSearchParams(raw));
+  }
+  if (contentType === 'text/plain') return { raw };
   try {
     return JSON.parse(raw);
   } catch {
@@ -194,11 +199,12 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
 
-    if (!rateLimit(`api:${ip}`, 600, 60_000)) {
+    const isCallback = url.pathname.startsWith('/api/offerwalls/callback/');
+    if (!rateLimit(isCallback ? `callback:${ip}` : `api:${ip}`, isCallback ? 3000 : 600, 60_000)) {
       throw new HttpError(429, 'Too many requests. Please slow down.', 'rate_limited');
     }
 
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    if (!isCallback && req.method !== 'GET' && req.method !== 'HEAD') {
       const requestOrigin = req.headers.origin;
       if (requestOrigin) {
         let host = '';
@@ -251,6 +257,16 @@ const server = http.createServer(async (req, res) => {
     };
 
     const result = (await match.handler(ctx, match.params)) || {};
+    if (result.raw !== undefined) {
+      res.writeHead(result.status || 200, securityHeaders({
+        ...cors,
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+        ...(result.headers || {}),
+      }));
+      res.end(String(result.raw));
+      return;
+    }
     const headers = {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',

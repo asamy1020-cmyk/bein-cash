@@ -108,6 +108,44 @@ CREATE TABLE IF NOT EXISTS referral_earnings (
 );
 CREATE INDEX IF NOT EXISTS idx_referral_user ON referral_earnings(user_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS offerwall_providers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT 'custom',
+  app_id TEXT,
+  api_token TEXT,
+  secret TEXT,
+  callback_token TEXT NOT NULL,
+  wall_url TEXT,
+  icon TEXT,
+  accent TEXT NOT NULL DEFAULT '',
+  description TEXT,
+  tag TEXT,
+  badge TEXT,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  points_per_usd REAL NOT NULL DEFAULT 100,
+  reward_unit TEXT NOT NULL DEFAULT 'points' CHECK (reward_unit IN ('points','usd','cents')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS offerwall_conversions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider_id INTEGER NOT NULL REFERENCES offerwall_providers(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  transaction_id TEXT NOT NULL,
+  provider_reward REAL NOT NULL,
+  reward_cents INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'credited' CHECK (status IN ('credited','reversed')),
+  offer_name TEXT,
+  raw_payload TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(provider_id, transaction_id)
+);
+CREATE INDEX IF NOT EXISTS idx_offerwall_conv_user ON offerwall_conversions(user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS tickets (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
