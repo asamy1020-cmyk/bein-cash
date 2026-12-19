@@ -43,7 +43,7 @@
               </select>
             </div>
             <div class="field">
-              <label for="account">Payment account</label>
+              <label for="account" id="account-label">Payment account</label>
               <input id="account" name="account" type="text" required placeholder="Your PayPal email or wallet address">
             </div>
             <div class="field">
@@ -77,7 +77,7 @@
       </section>
     </main>
     <div id="toast" class="toast" role="status"></div>
-    <script src="../portal-api.js?v=2"></script>
+   <script src="../portal-api.js?v=4"></script>
     <script src="../portal.js"></script>
     <script>
       (async () => {
@@ -89,9 +89,42 @@
         const form = document.getElementById('payout-form');
         const statusEl = document.getElementById('payout-status');
         const okEl = document.getElementById('payout-ok');
-        const minCents = BC.S.minWithdrawalCents || 500;
-        document.querySelectorAll('[data-min-withdrawal]').forEach((el) => { el.textContent = BC.money(minCents); });
-        document.getElementById('amount').min = (minCents / 100).toFixed(2);
+         let minCents = BC.S.minWithdrawalCents || 500;
+         const methodSelect = document.getElementById('method');
+         const accountLabel = document.getElementById('account-label');
+         const accountInput = document.getElementById('account');
+         const fallbackMethods = [
+           { slug: 'paypal', name: 'PayPal', accountLabel: 'PayPal email', accountPlaceholder: 'you@example.com', minCents: 500 },
+           { slug: 'bitcoin', name: 'Bitcoin', accountLabel: 'Bitcoin wallet address', accountPlaceholder: 'bc1… or wallet address', minCents: 500 },
+           { slug: 'bank', name: 'Bank transfer', accountLabel: 'Bank account details', accountPlaceholder: 'Account name, IBAN, or account number', minCents: 1000 },
+           { slug: 'giftcard', name: 'Gift card', accountLabel: 'Gift card email', accountPlaceholder: 'you@example.com', minCents: 500 },
+         ];
+         let withdrawalMethods = fallbackMethods;
+
+         const paintMethods = () => {
+           const selected = methodSelect.value;
+           methodSelect.innerHTML = withdrawalMethods.length
+             ? withdrawalMethods.map((method) => `<option value="${BC.escape(method.slug)}">${BC.escape(method.name)} — min ${BC.escape(BC.money(method.minCents))}</option>`).join('')
+             : '<option value="">No withdrawal methods available</option>';
+           if (withdrawalMethods.some((method) => method.slug === selected)) methodSelect.value = selected;
+           methodSelect.disabled = !withdrawalMethods.length;
+         };
+
+         const updateMethodDetails = () => {
+           const method = withdrawalMethods.find((item) => item.slug === methodSelect.value) || withdrawalMethods[0];
+           if (!method) {
+             minCents = 0;
+             accountLabel.textContent = 'Payment account';
+             accountInput.placeholder = 'No withdrawal method is available';
+           } else {
+             minCents = Number(method.minCents || 500);
+             accountLabel.textContent = method.accountLabel || 'Payment account';
+             accountInput.placeholder = method.accountPlaceholder || 'Your payment account details';
+           }
+           document.querySelectorAll('[data-min-withdrawal]').forEach((el) => { el.textContent = minCents ? BC.money(minCents) : 'Unavailable'; });
+           document.getElementById('amount').min = minCents ? (minCents / 100).toFixed(2) : '0.01';
+           paintStatus();
+         };
 
         const paintStatus = () => {
           const available = BC.S.balance?.available_cents || 0;
@@ -120,7 +153,7 @@
             body.innerHTML = res.withdrawals.length
               ? res.withdrawals.map((w) => `<tr>
                   <td class="muted">${BC.escape(BC.fmtDateTime(w.date))}</td>
-                  <td class="strong" style="text-transform:capitalize">${BC.escape(w.method)}</td>
+                  <td class="strong">${BC.escape(w.methodName || w.method)}</td>
                   <td class="mono">${BC.escape(w.account)}</td>
                   <td class="strong">${BC.escape(w.amount)}</td>
                   <td>${BC.statusPill(w.status)}</td>
@@ -131,7 +164,20 @@
           }
         };
 
-        form.addEventListener('submit', async (event) => {
+         methodSelect.addEventListener('change', updateMethodDetails);
+
+         if (BC.isLive()) {
+           try {
+             const result = await BC.api('/withdrawal-methods');
+             withdrawalMethods = result.methods || [];
+           } catch (error) {
+             BC.toast(error.message || 'Could not load withdrawal methods');
+           }
+         }
+         paintMethods();
+         updateMethodDetails();
+
+         form.addEventListener('submit', async (event) => {
           if (!BC.isLive()) return; // handled by shared preview handler
           event.preventDefault();
           BC.clearError(form);
@@ -141,7 +187,8 @@
           const dollars = Number(document.getElementById('amount').value);
           const cents = Math.round(dollars * 100);
           if (!account || account.length < 3) return BC.showError(form, 'Enter your payout account details.');
-          if (!Number.isFinite(dollars) || cents < minCents) return BC.showError(form, `The minimum payout is ${BC.money(minCents)}.`);
+           if (!methodSelect.value || !minCents) return BC.showError(form, 'No withdrawal method is available right now.');
+           if (!Number.isFinite(dollars) || cents < minCents) return BC.showError(form, `The minimum payout is ${BC.money(minCents)}.`);
           if (cents > (BC.S.balance?.available_cents || 0)) return BC.showError(form, 'Your available balance is not enough for this payout.');
           const button = form.querySelector('button[type="submit"]');
           BC.setLoading(button, true, 'Submitting…');
@@ -151,9 +198,11 @@
             BC.setShell();
             paintStatus();
             okEl.hidden = false;
-            okEl.textContent = 'Payout request submitted. You can track its status below.';
-            form.reset();
-            BC.toast('Payout request submitted');
+             okEl.textContent = 'Payout request submitted. You can track its status below.';
+             form.reset();
+             paintMethods();
+             updateMethodDetails();
+             BC.toast('Payout request submitted');
             await loadHistory();
           } catch (error) {
             BC.showError(form, error.message || 'Could not submit the payout request.');
