@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openDb } from '../src/db.js';
+import { openDb, removeRetiredIpChecks } from '../src/db.js';
 import { createApi } from '../src/api.js';
-import { createIpSecurity, clientIp } from '../src/ip-security.js';
-import { hashPassword } from '../src/lib.js';
+import { recordUserIp, clientIp } from '../src/user-ips.js';
 
-async function fixture(options = {}) {
+async function fixture() {
   const previous = { DB_PATH: process.env.DB_PATH, ADMIN_EMAIL: process.env.ADMIN_EMAIL, ADMIN_PASSWORD: process.env.ADMIN_PASSWORD };
   process.env.DB_PATH = ':memory:';
   process.env.ADMIN_EMAIL = 'admin@test.local';
@@ -13,7 +12,7 @@ async function fixture(options = {}) {
   let db;
   try { db = await openDb(); }
   finally { for (const [key, value] of Object.entries(previous)) value === undefined ? delete process.env[key] : process.env[key] = value; }
-  const api = createApi(db, { ipSecurity: { apiKey: () => '', ...options } });
+  const api = createApi(db);
   const admin = db.prepare("SELECT * FROM users WHERE role='admin'").get();
   const member = (label) => {
     const id = Number(db.prepare('INSERT INTO users (email,password_hash,name,referral_code) VALUES (?,?,?,?)')
@@ -97,11 +96,11 @@ test('member details stay private, include both offer sources and paginate; soci
     const provider = Number(db.prepare('INSERT INTO offerwall_providers (slug,name,callback_token) VALUES (?,?,?)').run('test', 'Partner', 'fixture').lastInsertRowid);
     db.prepare('INSERT INTO offerwall_conversions (provider_id,user_id,transaction_id,provider_reward,reward_cents,offer_name) VALUES (?,?,?,?,?,?)')
       .run(provider, alice.id, 'one', 8, 8, 'Partner offer');
-    createIpSecurity(db).record(alice.id, '8.8.8.8', { score: 15, vpn: false, proxy: false, tor: false, country: 'US', isp: 'Test', checkedAt: new Date().toISOString() }, true);
+    recordUserIp(db, alice.id, '8.8.8.8', true);
     assert.throws(() => call('GET', `/api/admin/users/${alice.id}/details`, bob), { status: 403 });
     const detail = call('GET', `/api/admin/users/${alice.id}/details`).body;
     assert.equal(detail.total, 52); assert.equal(detail.offers.length, 50); assert.equal(detail.hasMore, true);
-    assert.equal(detail.security.registration_ip, '8.8.8.8'); assert.equal(detail.ips[0].risk_score, 15);
+    assert.equal(detail.registrationIp, '8.8.8.8'); assert.equal(detail.ips[0].ip, '8.8.8.8');
     assert.ok(!('password_hash' in detail.user));
     const next = call('GET', `/api/admin/users/${alice.id}/details?offset=50`).body;
     assert.equal(next.offers.length, 2); assert.equal(next.hasMore, false);
@@ -118,59 +117,42 @@ test('member details stay private, include both offer sources and paginate; soci
   } finally { db.close(); }
 });
 
-test('IPQS threshold is strictly greater than 20; VPN blocks registration and login; outages never invent risk or suspend', async () => {
-  let score = 20, vpn = false, broken = false, requests = 0;
-  const { db, api, member, call } = await fixture({ apiKey: () => 'test-key-never-real', fetchImpl: async (url) => {
-    requests++;
-    assert.equal(new URL(url).hostname, 'ipqualityscore.com');
-    if (broken) throw new Error('secret provider URL must not be leaked');
-    return { ok: true, json: async () => ({ success: true, fraud_score: score, vpn, proxy: false, tor: false, country_code: 'US', ISP: 'Test' }) };
-  } });
+test('registration and login record IP history without external lookups', async () => {
+  const { db, api, call } = await fixture();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = () => { throw new Error('Account access must not depend on an external IP service'); };
   try {
-    const register = (name, ip) => call('POST', '/api/auth/register', null, { name, email: `${name}@test.local`, password: 'UITest#12345' }, ip);
-    assert.equal((await register('Safe', '8.8.8.8')).status, 201);
-    score = 21;
-    await assert.rejects(register('Risky', '1.1.1.1'), { status: 403, code: 'high_ip_risk' });
-    const risky = db.prepare("SELECT * FROM users WHERE name='Risky'").get();
-    assert.equal(risky.status, 'suspended');
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id=?').get(risky.id).n, 0);
-    assert.equal(db.prepare('SELECT risk_score FROM user_ips WHERE user_id=?').get(risky.id).risk_score, 21);
-    score = 0; vpn = true;
-    await assert.rejects(register('VPN', '9.9.9.9'), { code: 'vpn_detected' });
-    vpn = false; broken = true;
-    await assert.rejects(register('Outage', '4.2.2.2'), { status: 503, code: 'ip_check_unavailable', message: 'IP security verification is unavailable. Please try again later.' });
-    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM users WHERE name='Outage'").get().n, 0);
-    const existing = member('Existing');
-    await assert.rejects(api.enforceMember({ user: existing, ip: '4.2.2.3' }), { status: 503 });
-    assert.equal(db.prepare('SELECT status FROM users WHERE id=?').get(existing.id).status, 'active');
-    broken = false;
-    const hash = await hashPassword('UITest#12345');
-    db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(hash, existing.id);
-    await call('POST', '/api/auth/login', null, { email: existing.email, password: 'UITest#12345' }, '4.2.2.4');
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id=?').get(existing.id).n, 1);
-    score = 99;
-    await assert.rejects(api.enforceMember({ user: existing, ip: '4.2.2.5' }), { code: 'high_ip_risk' });
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id=?').get(existing.id).n, 0);
-    await assert.rejects(call('POST', '/api/auth/login', null, { email: existing.email, password: 'UITest#12345' }), { code: 'high_ip_risk' });
-    call('POST', `/api/admin/users/${existing.id}/status`, undefined, { status: 'active' });
-    assert.equal(db.prepare('SELECT block_reason FROM user_security WHERE user_id=?').get(existing.id).block_reason, null);
-    await api.enforceMember({ user: db.prepare("SELECT * FROM users WHERE role='admin'").get(), ip: '4.2.2.6' });
-    assert.ok(requests > 0);
-  } finally { db.close(); }
+    const credentials = { name: 'Member', email: 'member@test.local', password: 'UITest#12345' };
+    const registration = await call('POST', '/api/auth/register', null, credentials, '8.8.8.8');
+    assert.equal(registration.status, 201);
+    const id = registration.body.user.id;
+    assert.equal(registration.body.user.status, 'active');
+    assert.equal(db.prepare('SELECT registration_ip FROM user_security WHERE user_id=?').get(id).registration_ip, '8.8.8.8');
+    await call('POST', '/api/auth/login', null, credentials, '1.1.1.1');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM user_ips WHERE user_id=?').get(id).n, 2);
+    assert.ok(!api.routes.some((route) => route.parts.join('/').includes('ip-security')));
+    call('POST', `/api/admin/users/${id}/status`, undefined, { status: 'suspended' });
+    await assert.rejects(call('POST', '/api/auth/login', null, credentials), { code: 'suspended' });
+  } finally { globalThis.fetch = originalFetch; db.close(); }
 });
 
-test('unconfigured IPQS stays inactive; cached checks deduplicate requests and trusted IP selection ignores spoofed headers', async () => {
-  const { db, member, call } = await fixture();
+test('retired IP check data is removed without losing addresses, payouts, or manual suspensions', async () => {
+  const { db, member } = await fixture();
   try {
-    assert.equal(call('GET', '/api/admin/ip-security').body.enabled, false);
-    assert.throws(() => call('PATCH', '/api/admin/ip-security', undefined, { enabled: true, blockVpn: true, threshold: 20 }), { code: 'ipqs_key_missing' });
-    let count = 0;
-    const protection = createIpSecurity(db, { apiKey: () => 'fixture-key', fetchImpl: async () => { count++; return { ok: true, json: async () => ({ success: true, fraud_score: 20, vpn: false, proxy: false, tor: false }) }; } });
-    const results = await Promise.all([protection.assess('8.8.4.4'), protection.assess('8.8.4.4')]);
-    await protection.assess('8.8.4.4');
-    assert.equal(count, 1); assert.equal(results[0].reason, null);
-    const user = member('Test'); protection.apply(user, '8.8.4.4', results[0]);
-    assert.equal(db.prepare('SELECT status FROM users WHERE id=?').get(user.id).status, 'active');
+    const auto = member('Automatic'); const manual = member('Manual');
+    recordUserIp(db, auto.id, '8.8.4.4', true);
+    db.exec('ALTER TABLE user_ips ADD COLUMN risk_score INTEGER; ALTER TABLE user_ips ADD COLUMN vpn INTEGER; ALTER TABLE user_security ADD COLUMN block_reason TEXT; ALTER TABLE user_security ADD COLUMN blocked_at TEXT;');
+    db.prepare('UPDATE user_security SET block_reason=?,blocked_at=? WHERE user_id=?').run('high_ip_risk', '2026-01-01T00:00:00Z', auto.id);
+    db.prepare("UPDATE users SET status='suspended' WHERE id IN (?,?)").run(auto.id, manual.id);
+    db.prepare('INSERT INTO settings (key,value) VALUES (?,?)').run('ipqs_enabled', 'true');
+    db.prepare('INSERT INTO withdrawals (user_id,method,account,amount_cents) VALUES (?,?,?,?)').run(auto.id, 'paypal', 'test@example.com', 10);
+    removeRetiredIpChecks(db); removeRetiredIpChecks(db);
+    assert.equal(db.prepare('SELECT status FROM users WHERE id=?').get(auto.id).status, 'active');
+    assert.equal(db.prepare('SELECT status FROM users WHERE id=?').get(manual.id).status, 'suspended');
+    assert.equal(db.prepare('SELECT registration_ip FROM user_security WHERE user_id=?').get(auto.id).registration_ip, '8.8.4.4');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM withdrawals').get().n, 1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM settings WHERE key LIKE 'ipqs_%'").get().n, 0);
+    assert.deepEqual(db.prepare('PRAGMA table_info(user_ips)').all().map((row) => row.name), ['user_id', 'ip', 'first_seen', 'last_seen']);
     const req = { headers: { 'x-real-ip': '1.1.1.1', 'x-forwarded-for': '9.9.9.9' }, socket: { remoteAddress: '::ffff:127.0.0.1' } };
     assert.equal(clientIp(req, false), '127.0.0.1'); assert.equal(clientIp(req, true), '1.1.1.1');
     req.headers['x-real-ip'] = '1.1.1.1, 9.9.9.9'; assert.equal(clientIp(req, true), 'unknown');
