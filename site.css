@@ -47,10 +47,6 @@
 .social-telegram { color: #229ed9; background: #f1faff; }
 .social-youtube { color: #df0018; background: #fff5f5; }
 .social-whatsapp { color: #087e42; background: #f1fcf5; }
-.security-screen { position: fixed; inset: 0; z-index: 2000; background: #faf8fd; display: grid; place-items: center; padding: 22px; }
-.security-screen > div { max-width: 520px; background: white; border: 1px solid #e6d9ef; border-radius: 18px; padding: 30px; text-align: center; }
-.security-screen h1 { font-size: 23px; }
-.security-screen p { line-height: 1.9; }
 .site-logo, input[type='email'], input[type='url'], input[type='password'], input[type='number'], input[autocomplete='username'], input[data-referral-link], #referral-link, #ref, #withdrawal-method-slug, #provider-api-token, #provider-secret, #provider-wall-url, #provider-app-id, .mono, .code-chip { direction: ltr; unicode-bidi: isolate; }
 [data-balance], [data-balance-pending], [data-balance-lifetime], [data-balance-referral], .amount, .reward, .points { unicode-bidi: isolate; }
 

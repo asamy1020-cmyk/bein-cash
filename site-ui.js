@@ -1,7 +1,6 @@
 /* Shared Arabic/English UI. Only presentation changes; submitted values stay intact. */
 (function () {
   'use strict';
-  const base = new URL('.', document.currentScript.src);
   const STORAGE_KEY = 'bein-cash-language';
   const words = {
     'Connect with us': 'تواصل معنا',
@@ -34,35 +33,16 @@
     'Member details': 'تفاصيل العضو',
     'Registration IP': 'عنوان IP عند التسجيل',
     'Not recorded for older accounts': 'غير مسجل للحسابات القديمة',
-    'IP history and risk': 'سجل عناوين IP ودرجات المخاطر',
-    'High IP risk': 'مخاطر مرتفعة لعنوان IP',
-    'VPN, proxy, or Tor detected': 'تم اكتشاف VPN أو بروكسي أو Tor',
-    'RISK': 'المخاطر',
+    'IP history': 'سجل عناوين IP',
+    'FIRST SEEN': 'أول ظهور',
     'LAST SEEN': 'آخر ظهور',
-    'CHECKED': 'تاريخ الفحص',
-    'Not checked': 'لم يُفحص',
     'Member offers': 'عروض العضو',
     'No IP history recorded yet.': 'لا يوجد سجل لعناوين IP بعد.',
     'No offers recorded for this member.': 'لا توجد عروض مسجلة لهذا العضو.',
     'Only submitted or provider-reported offers can be shown. Providers do not report every offer a member opens.': 'تظهر العروض المقدمة أو التي أرسل الشريك بياناتها فقط؛ لا يرسل الشركاء كل عرض يفتحه العضو.',
-    'VPN and IP risk protection': 'الحماية من VPN ومخاطر IP',
-    'Enable IPQualityScore checks': 'تفعيل فحص IPQualityScore',
-    'Block VPN, proxy, and Tor': 'حظر VPN والبروكسي وTor',
-    'Suspend when risk score is greater than': 'إيقاف الحساب عندما تتجاوز درجة المخاطر',
-    'Scores run from 0 to 100. Higher means riskier. Failed checks pause access without suspending the account. Administrators are exempt to preserve recovery access.': 'الدرجة من 0 إلى 100؛ الأعلى أكثر خطورة. تعذّر الفحص يوقف الوصول مؤقتًا دون تعليق الحساب. حسابات الإدارة مستثناة للحفاظ على إمكانية الاستعادة.',
-    'Save IP security settings': 'حفظ إعدادات حماية IP',
-    'IP security settings saved': 'تم حفظ إعدادات حماية IP',
-    'Protection active': 'الحماية مفعّلة',
-    'Protection inactive': 'الحماية غير مفعّلة',
-    'The API key is configured securely on the server.': 'مفتاح الخدمة محفوظ بأمان على الخادم.',
-    'Add IPQS_API_KEY in Railway to activate real checks. The key must not be placed in website files.': 'أضف المتغير السري IPQS_API_KEY في Railway لتفعيل الفحص الحقيقي. لا تضع المفتاح في ملفات الموقع.',
-    'Add IPQS_API_KEY in Railway before enabling IP checks': 'أضف IPQS_API_KEY في Railway قبل تفعيل فحص IP',
-    'This account is suspended because the IP risk is high. Contact support.': 'تم إيقاف الحساب لأن مخاطر عنوان IP مرتفعة. تواصل مع الدعم.',
-    'VPN, proxy, or Tor detected. This account is suspended. Contact support.': 'تم اكتشاف VPN أو بروكسي أو Tor وإيقاف الحساب. تواصل مع الدعم.',
-    'IP security verification is unavailable. Please try again later.': 'تعذر التحقق من أمان عنوان IP حاليًا. حاول مرة أخرى لاحقًا.',
-    'Account security check': 'التحقق من أمان الحساب',
-    'Try again': 'إعادة المحاولة',
-    'Your IP address is recorded for security and may be checked with IPQualityScore to detect VPN and fraud risk.': 'يُسجَّل عنوان IP للحماية، وقد يُفحص بواسطة IPQualityScore لاكتشاف VPN ومخاطر الاحتيال.',
+    'Your IP address is recorded for account security.': 'يُسجَّل عنوان IP لحماية الحساب.',
+    'View your verified offers and credited earnings.': 'اعرض عروضك المؤكدة والأرباح المضافة إلى حسابك.',
+    'PayPal, Bitcoin, bank transfer, or gift cards from $0.10.': 'باي بال أو بيتكوين أو تحويل بنكي أو بطاقات هدايا بدءًا من 0.10 دولار.',
     'Enter the transfer reference': 'أدخل مرجع عملية التحويل',
     'Payout requests changed. Refresh and review the account again.': 'تغيرت طلبات السحب. حدّث الصفحة وراجع الحساب مجددًا.',
     'A reserved balance needs review. No payouts were changed.': 'يوجد رصيد محجوز يحتاج للمراجعة. لم يتم تعديل أي طلب سحب.',
@@ -800,36 +780,6 @@
   }
 
   function mount() {
-    document.querySelectorAll('.brand').forEach((brand) => {
-      const admin = brand.querySelector('small')?.textContent.trim();
-      const image = document.createElement('img');
-      image.src = new URL('bein-cash-logo.svg', base).href;
-      image.alt = 'bein cash';
-      image.className = 'site-logo';
-      image.width = 116;
-      image.height = 53;
-      image.setAttribute('translate', 'no');
-      brand.replaceChildren(image);
-      if (admin) {
-        const label = document.createElement('span');
-        label.className = 'brand-context';
-        label.textContent = admin;
-        brand.appendChild(label);
-      }
-    });
-    const hero = document.querySelector('main > .mark');
-    if (hero) {
-      hero.className = 'landing-brand';
-      const image = document.createElement('img');
-      image.src = new URL('bein-cash-logo.svg', base).href;
-      image.alt = 'bein cash';
-      image.className = 'site-logo';
-      image.width = 290;
-      image.height = 130;
-      image.setAttribute('translate', 'no');
-      hero.replaceChildren(image);
-      hero.nextElementSibling?.classList.add('brand-heading');
-    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'language-switch';

@@ -3,18 +3,9 @@
    to a static preview so the GitHub Pages build keeps working. */
 (function () {
   const base = new URL('.', document.currentScript.src);
-  const stylesheet = document.createElement('link');
-  stylesheet.rel = 'stylesheet';
-  stylesheet.href = new URL('site.css?v=6', base).href;
-  document.head.appendChild(stylesheet);
-  const favicon = document.createElement('link');
-  favicon.rel = 'icon';
-  favicon.type = 'image/svg+xml';
-  favicon.href = new URL('bein-cash-logo.svg', base).href;
-  document.head.appendChild(favicon);
   window.BC_UI_READY = new Promise((resolve) => {
     const script = document.createElement('script');
-    script.src = new URL('site-ui.js?v=6', base).href;
+    script.src = new URL('site-ui.js?v=7', base).href;
     script.onload = resolve;
     script.onerror = resolve;
     document.head.appendChild(script);
@@ -54,10 +45,6 @@
       const error = new Error((data && data.error) || 'Request failed');
       error.status = response.status;
       error.code = data && data.code;
-      if (!adminSurface && ['high_ip_risk', 'vpn_detected', 'ip_check_unavailable'].includes(error.code)) {
-        state.securityError = error;
-        if (!/\/(?:login|register)\//.test(location.pathname)) showSecurityError(error);
-      }
       throw error;
     }
     return data || {};
@@ -201,21 +188,8 @@
 
   const isLive = () => state.mode === 'live';
 
-  function showSecurityError(error) {
-    let screen = document.getElementById('security-screen');
-    if (!screen) {
-      screen = document.createElement('section');
-      screen.id = 'security-screen'; screen.className = 'security-screen'; screen.setAttribute('role', 'alert');
-      screen.innerHTML = '<div><h1>Account security check</h1><p></p><button class="btn" type="button">Try again</button></div>';
-      screen.querySelector('button').addEventListener('click', () => location.reload());
-      document.body.appendChild(screen);
-    }
-    screen.querySelector('p').textContent = error.message;
-  }
-
   /* Returns true when the page may continue. Redirects to login in live mode. */
   function guard() {
-    if (state.securityError) { showSecurityError(state.securityError); return false; }
     if (!isLive()) return true;
     if (!state.user) {
       const next = encodeURIComponent(location.pathname + location.search);

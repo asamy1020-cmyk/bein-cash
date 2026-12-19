@@ -30,17 +30,6 @@
       <button class="btn" type="submit">Save social links</button></form>`;
   $('tab-tickets').prepend(socials);
 
-  const security = document.createElement('section');
-  security.className = 'card feature-card';
-  security.innerHTML = `<div class="card-head"><h2>VPN and IP risk protection</h2><span class="status" id="ip-key-status"></span></div>
-    <p id="ip-key-note"></p><form class="form" id="ip-settings">
-      <label class="payout-apply"><input type="checkbox" id="ip-enabled"> Enable IPQualityScore checks</label>
-      <label class="payout-apply"><input type="checkbox" id="ip-block-vpn" checked> Block VPN, proxy, and Tor</label>
-      <div class="field"><label for="ip-threshold">Suspend when risk score is greater than</label><input id="ip-threshold" type="number" min="0" max="100" step="1" value="20" required></div>
-      <p>Scores run from 0 to 100. Higher means riskier. Failed checks pause access without suspending the account. Administrators are exempt to preserve recovery access.</p>
-      <button class="btn" type="submit">Save IP security settings</button></form>`;
-  $('tab-users').prepend(security);
-
   const dialog = document.createElement('dialog');
   dialog.className = 'admin-detail-dialog';
   dialog.setAttribute('aria-labelledby', 'detail-title');
@@ -150,14 +139,11 @@
 
   const renderMember = () => {
     const detail = activeDetail;
-    const blockReason = detail.security.block_reason;
     $('detail-content').innerHTML = `<h3 translate="no">${e(detail.user.name)}</h3><p translate="no">${e(detail.user.email)}</p>
-      <div class="notice"><span>Registration IP</span>: <b class="mono">${e(detail.security.registration_ip || t('Not recorded for older accounts'))}</b>
-      ${blockReason ? `<p>${e(t(blockReason === 'high_ip_risk' ? 'High IP risk' : 'VPN, proxy, or Tor detected'))}</p>` : ''}</div>
-      <h3>IP history and risk</h3><div class="table-wrap"><table class="table"><thead><tr><th>IP</th><th>RISK</th><th>VPN / PROXY / TOR</th><th>LAST SEEN</th><th>CHECKED</th></tr></thead><tbody>
-      ${detail.ips.map((row) => `<tr><td class="mono">${e(row.ip)}</td><td>${row.risk_score == null ? t('Not checked') : e(row.risk_score + '/100')}</td>
-        <td>${row.checked_at ? e([row.vpn ? 'VPN' : '', row.proxy ? 'Proxy' : '', row.tor ? 'Tor' : ''].filter(Boolean).join(', ') || t('No')) : t('Not checked')}</td>
-        <td>${e(BC.fmtDateTime(row.last_seen))}</td><td>${row.checked_at ? e(BC.fmtDateTime(row.checked_at)) : '—'}</td></tr>`).join('') || BC.emptyRow(5, 'No IP history recorded yet.')}</tbody></table></div>
+      <div class="notice"><span>Registration IP</span>: <b class="mono">${e(detail.registrationIp || t('Not recorded for older accounts'))}</b></div>
+      <h3>IP history</h3><div class="table-wrap"><table class="table"><thead><tr><th>IP</th><th>FIRST SEEN</th><th>LAST SEEN</th></tr></thead><tbody>
+      ${detail.ips.map((row) => `<tr><td class="mono">${e(row.ip)}</td><td>${e(BC.fmtDateTime(row.first_seen))}</td>
+        <td>${e(BC.fmtDateTime(row.last_seen))}</td></tr>`).join('') || BC.emptyRow(3, 'No IP history recorded yet.')}</tbody></table></div>
       <h3>Member offers</h3><p><span>Total</span>: ${detail.total}</p><div class="table-wrap"><table class="table"><thead><tr><th>OFFER</th><th>PROVIDER</th><th>STATUS</th><th>AMOUNT</th><th>DATE</th></tr></thead><tbody>
       ${detail.offers.map((row) => `<tr><td translate="no">${e(row.title)}</td><td translate="no">${e(row.provider)}</td><td>${BC.statusPill(row.status)}</td><td>${e(row.amount)}</td><td>${e(BC.fmtDateTime(row.date))}</td></tr>`).join('') || BC.emptyRow(5, 'No offers recorded for this member.')}</tbody></table></div>
       <p class="mini-note">Only submitted or provider-reported offers can be shown. Providers do not report every offer a member opens.</p>
@@ -196,32 +182,10 @@
     } catch (error) { BC.toast(error.message); }
     finally { BC.setLoading(button, false); }
   });
-  const paintSecurity = (config) => {
-    $('ip-enabled').checked = config.enabled;
-    $('ip-block-vpn').checked = config.blockVpn;
-    $('ip-threshold').value = config.threshold;
-    $('ip-key-status').className = 'status ' + (config.configured && config.enabled ? 'completed' : 'pending');
-    $('ip-key-status').textContent = config.configured && config.enabled ? 'Protection active' : 'Protection inactive';
-    $('ip-key-note').textContent = config.configured ? 'The API key is configured securely on the server.'
-      : 'Add IPQS_API_KEY in Railway to activate real checks. The key must not be placed in website files.';
-  };
-  $('ip-settings').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const button = event.currentTarget.querySelector('button');
-    BC.setLoading(button, true, 'Saving…');
-    try {
-      paintSecurity(await BC.api('/admin/ip-security', { method: 'PATCH', body: {
-        enabled: $('ip-enabled').checked, blockVpn: $('ip-block-vpn').checked, threshold: Number($('ip-threshold').value),
-      } }));
-      BC.toast('IP security settings saved');
-    } catch (error) { BC.toast(error.message); }
-    finally { BC.setLoading(button, false); }
-  });
   $('refresh-admin').addEventListener('click', () => loadGroups());
   await Promise.allSettled([
     loadGroups(),
     (async () => { const result = await BC.api('/admin/withdrawal-methods'); $('account-method').innerHTML += result.methods.map((method) => `<option value="${e(method.slug)}" translate="no">${e(method.name)}</option>`).join(''); })(),
     (async () => { const result = await BC.api('/admin/social-links'); for (const item of result.links) { $('social-' + item.key).value = item.url; $('social-' + item.key + '-enabled').checked = item.enabled; } })(),
-    (async () => paintSecurity(await BC.api('/admin/ip-security')))(),
   ].map((promise) => promise.catch((error) => BC.toast(error.message))));
 })();

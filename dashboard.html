@@ -9,13 +9,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="site.css?v=7">
+  <link rel="preload" as="image" href="bein-cash-logo.svg">
+  <link rel="icon" type="image/svg+xml" href="bein-cash-logo.svg">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="dashboard.html" aria-label="bein cash home">
-        <span class="brand-mark"><i></i><i></i><i></i></span>
-        <span>bein <b>cash</b></span>
+        <img class="site-logo" src="bein-cash-logo.svg" alt="bein cash" width="116" height="53" translate="no">
       </a>
       <div class="top-actions">
         <a class="balance-button" href="cashout/" aria-label="Open balance and withdraw page"><span class="wallet-icon">▣</span><strong data-balance>$0.00</strong></a>
@@ -95,7 +97,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="app-data.js"></script>
-  <script src="portal-api.js?v=6"></script>
+  <script src="portal-api.js?v=7"></script>
   <script src="portal.js?v=2"></script>
   <script>
     (async () => {
