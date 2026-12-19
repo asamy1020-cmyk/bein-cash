@@ -15,7 +15,7 @@
       <a class="brand" href="../index.html"><span class="mark">↗</span><span>bein <b>cash</b> <small style="font-size:11px;font-weight:600;color:#8d909d">admin</small></span></a>
       <h1>Admin login</h1>
       <p>Sign in to manage members, payouts, and offer wall partners.</p>
-      <form class="form" id="admin-login-form" novalidate>
+      <form class="form" id="admin-login-form" method="post" novalidate>
         <div class="field">
           <label for="email">Administrator email</label>
           <input id="email" name="email" type="email" autocomplete="username" required placeholder="admin@example.com">
@@ -35,7 +35,7 @@
   <script>
     (async () => {
       const BC = window.BC;
-      await BC.boot();
+      const ready = BC.boot();
       const form = document.getElementById('admin-login-form');
       const params = new URLSearchParams(location.search);
       const rawNext = params.get('next') || '';
@@ -43,13 +43,9 @@
         ? rawNext.replace(/^\/+(?:bein-cash\/)?/, '')
         : null;
 
-      if (BC.isLive() && BC.S.user?.role === 'admin') {
-        BC.navigate(next || 'admin.html');
-        return;
-      }
-
       form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        await ready;
         BC.clearError(form);
         const email = form.email.value.trim();
         const password = form.password.value;
@@ -68,6 +64,11 @@
           BC.setLoading(button, false);
         }
       });
+
+      await ready;
+      if (BC.isLive() && BC.S.user?.role === 'admin') {
+        BC.navigate(next || 'admin.html');
+      }
     })();
   </script>
 </body>
