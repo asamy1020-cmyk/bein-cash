@@ -32,7 +32,7 @@
     referralRate: 0.05,
   };
 
-  const LIVE_API_ORIGIN = 'https://beincoin-server-production.up.railway.app';
+  const LIVE_API_ORIGIN = 'https://bein-cash-production.up.railway.app';
   const apiOrigin = () => /\.github\.io$/i.test(location.hostname) ? LIVE_API_ORIGIN : '';
   const adminSurface = /(?:^|\/)(?:admin\.html|admin-login)(?:\/|$)/i.test(location.pathname);
 
