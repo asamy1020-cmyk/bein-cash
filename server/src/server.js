@@ -12,6 +12,7 @@ const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const SECURE = process.env.NODE_ENV === 'production';
 const SESSION_COOKIE = 'bc_session';
+const ADMIN_SESSION_COOKIE = 'bc_admin_session';
 const WEB_ORIGIN = process.env.WEB_ORIGIN || 'https://asamy1020-cmyk.github.io';
 
 const MIME = {
@@ -220,9 +221,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     const cookies = parseCookies(req.headers.cookie || '');
-    const user = api.resolveSession(cookies[SESSION_COOKIE]);
+    const isAdminApi = url.pathname.startsWith('/api/admin/');
+    const user = api.resolveSession(cookies[isAdminApi ? ADMIN_SESSION_COOKIE : SESSION_COOKIE]);
 
-    if (url.pathname.startsWith('/api/auth/') && req.method !== 'GET') {
+    if (/^\/api\/(?:admin\/)?auth\//.test(url.pathname) && req.method !== 'GET') {
       if (!rateLimit(`auth:${ip}`, 30, 10 * 60_000)) {
         throw new HttpError(429, 'Too many attempts. Please try again later.', 'rate_limited');
       }

@@ -17,6 +17,7 @@ import {
 } from './lib.js';
 
 const SESSION_COOKIE = 'bc_session';
+const ADMIN_SESSION_COOKIE = 'bc_admin_session';
 const SESSION_DAYS = 30;
 const MIN_PASSWORD = 8;
 const WITHDRAW_METHODS = ['paypal', 'bitcoin', 'bank', 'giftcard'];
@@ -426,7 +427,7 @@ export function createApi(db) {
     return user;
   };
 
-  function createSession(userId, ctx) {
+  function createSession(userId, ctx, cookieName = SESSION_COOKIE) {
     const token = randomToken(32);
     const expires = new Date(Date.now() + SESSION_DAYS * 86400 * 1000).toISOString();
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(nowIso());
@@ -441,7 +442,7 @@ export function createApi(db) {
       String(ctx.req.headers['user-agent'] || '').slice(0, 300),
     );
     ctx.setCookie(
-      serializeCookie(SESSION_COOKIE, token, {
+      serializeCookie(cookieName, token, {
         maxAge: SESSION_DAYS * 86400,
         secure: ctx.secure,
         sameSite: ctx.secure ? 'None' : 'Lax',
@@ -559,6 +560,20 @@ export function createApi(db) {
     return { body: { user: publicUser(user), balance: getBalance(user.id) } };
   });
 
+  route('POST', '/api/admin/auth/login', async (ctx) => {
+    const body = ctx.body || {};
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    assert(email && password, 400, 'Enter your administrator email and password');
+    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    assert(user, 401, 'Email or password is incorrect', 'invalid_credentials');
+    assert(await verifyPassword(password, user.password_hash), 401, 'Email or password is incorrect', 'invalid_credentials');
+    assert(user.role === 'admin', 403, 'Administrator access required', 'forbidden');
+    assert(user.status === 'active', 403, 'This administrator account is suspended.', 'suspended');
+    createSession(user.id, ctx, ADMIN_SESSION_COOKIE);
+    return { body: { user: publicUser(user), balance: getBalance(user.id) } };
+  });
+
   route('POST', '/api/auth/logout', (ctx) => {
     const cookies = ctx.cookies || {};
     if (cookies[SESSION_COOKIE]) {
@@ -574,6 +589,21 @@ export function createApi(db) {
     return { body: { ok: true } };
   });
 
+  route('POST', '/api/admin/auth/logout', (ctx) => {
+    const cookies = ctx.cookies || {};
+    if (cookies[ADMIN_SESSION_COOKIE]) {
+      db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(cookies[ADMIN_SESSION_COOKIE]));
+    }
+    ctx.setCookie(
+      serializeCookie(ADMIN_SESSION_COOKIE, '', {
+        maxAge: 0,
+        secure: ctx.secure,
+        sameSite: ctx.secure ? 'None' : 'Lax',
+      }),
+    );
+    return { body: { ok: true } };
+  });
+
   route('GET', '/api/auth/me', (ctx) => {
     assert(ctx.user, 401, 'Not signed in', 'unauthenticated');
     return { body: summary(ctx) };
@@ -581,6 +611,12 @@ export function createApi(db) {
 
   route('GET', '/api/auth/session', (ctx) => {
     if (!ctx.user) return { body: { authenticated: false, user: null, balance: null } };
+    return { body: { authenticated: true, ...summary(ctx) } };
+  });
+
+  route('GET', '/api/admin/auth/session', (ctx) => {
+    if (!ctx.user) return { body: { authenticated: false, user: null, balance: null } };
+    assert(ctx.user.role === 'admin', 403, 'Administrator access required', 'forbidden');
     return { body: { authenticated: true, ...summary(ctx) } };
   });
 
