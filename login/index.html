@@ -42,7 +42,9 @@
       const form = document.getElementById('login-form');
       const params = new URLSearchParams(location.search);
       const rawNext = params.get('next') || '';
-      const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
+       const next = rawNext.startsWith('/') && !rawNext.startsWith('//')
+         ? rawNext.replace(/^\/+(?:bein-cash\/)?/, '')
+         : null;
 
       if (BC.isLive() && BC.S.user) {
         BC.navigate('dashboard.html');
