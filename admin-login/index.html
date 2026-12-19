@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin login | bein cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../portal.css">
+</head>
+<body>
+  <main class="auth-page">
+    <section class="auth-card">
+      <a class="brand" href="../index.html"><span class="mark">↗</span><span>bein <b>cash</b> <small style="font-size:11px;font-weight:600;color:#8d909d">admin</small></span></a>
+      <h1>Admin login</h1>
+      <p>Sign in to manage members, payouts, and offer wall partners.</p>
+      <form class="form" id="admin-login-form" novalidate>
+        <div class="field">
+          <label for="email">Administrator email</label>
+          <input id="email" name="email" type="email" autocomplete="username" required placeholder="admin@example.com">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Your password">
+        </div>
+        <button class="btn full" type="submit">Sign in to admin</button>
+      </form>
+      <div class="auth-links"><a href="../login/">Member login</a></div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="../portal-api.js?v=4"></script>
+  <script src="../portal.js"></script>
+  <script>
+    (async () => {
+      const BC = window.BC;
+      await BC.boot();
+      const form = document.getElementById('admin-login-form');
+      const params = new URLSearchParams(location.search);
+      const rawNext = params.get('next') || '';
+      const next = rawNext.startsWith('/') && !rawNext.startsWith('//')
+        ? rawNext.replace(/^\/+(?:bein-cash\/)?/, '')
+        : null;
+
+      if (BC.isLive() && BC.S.user?.role === 'admin') {
+        BC.navigate(next || 'admin.html');
+        return;
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        BC.clearError(form);
+        const email = form.email.value.trim();
+        const password = form.password.value;
+        if (!email || !password) return BC.showError(form, 'Enter your administrator email and password.');
+        if (!BC.isLive()) {
+          BC.toast('Preview mode: start the Node server to use the admin panel');
+          return;
+        }
+        const button = form.querySelector('button[type="submit"]');
+        BC.setLoading(button, true, 'Signing in…');
+        try {
+          await BC.api('/auth/login', { method: 'POST', body: { email, password } });
+          BC.navigate(next || 'admin.html');
+        } catch (error) {
+          BC.showError(form, error.message);
+          BC.setLoading(button, false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
