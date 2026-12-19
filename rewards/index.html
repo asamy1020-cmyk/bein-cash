@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Rewards | bein cash</title>
+  <title>Completed offers | bein cash</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,100 +21,66 @@
     </header>
     <main class="layout">
       <div class="page-head">
-        <div><h1>Rewards</h1><p>Keep your momentum going and unlock more account benefits.</p></div>
-        <span class="date-chip" id="reward-chip">Your progress</span>
+        <div><h1>Completed offers</h1><p>All verified offers credited to your account.</p></div>
+        <a class="btn soft" href="../earn/offerwalls/">Explore offer walls</a>
       </div>
-      <div class="grid three">
-        <article class="card"><div class="wall-icon">♨</div><h3 style="margin-top:15px">Daily streak</h3><p>Complete and get an approved offer each day to build your streak.</p><strong id="reward-streak">0 days</strong></article>
-        <article class="card"><div class="wall-icon">♧</div><h3 style="margin-top:15px">Approved offers</h3><p>Every verified offer moves you closer to the next milestone.</p><strong id="reward-approved">0</strong></article>
-        <article class="card"><div class="wall-icon">✦</div><h3 style="margin-top:15px">Lifetime earnings</h3><p>Total rewards credited to your account since you joined.</p><strong data-balance-lifetime>$0.00</strong></article>
+      <div class="grid two">
+        <article class="card"><h3>Completed offers</h3><strong id="completed-total">0</strong></article>
+        <article class="card"><h3>Total offer earnings</h3><strong class="reward" id="completed-earned">$0.00</strong></article>
       </div>
       <section class="card" style="margin-top:17px">
-        <div class="card-head"><h2>Your reward progress</h2><span class="muted" id="reward-progress-label">0%</span></div>
-        <div class="progress"><i id="reward-progress-bar" style="width:0%"></i></div>
-        <p id="reward-next" style="margin-top:12px">Complete your first offer to start earning rewards.</p>
-        <a class="btn" href="../earn/offerwalls/">Explore offer walls</a>
-      </section>
-      <section class="card" style="margin-top:17px">
-        <div class="card-head"><h2>Milestones</h2><span class="muted">Unlock as you earn</span></div>
-        <div id="milestones"><p class="loading">Loading milestones…</p></div>
-      </section>
-      <section class="card" style="margin-top:17px">
-        <div class="card-head"><h2>Top earners</h2><a class="btn soft sm" href="../leaderboard/">Full leaderboard</a></div>
-        <div id="reward-leaders"><p class="loading">Loading leaderboard…</p></div>
+        <div class="card-head"><h2>Your completed offers</h2><button class="btn soft sm" id="completed-refresh" type="button">Refresh</button></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>OFFER</th><th>PROVIDER</th><th>DATE</th><th>AMOUNT</th><th>STATUS</th></tr></thead>
+          <tbody id="completed-body"><tr><td colspan="5" class="empty">Loading completed offers…</td></tr></tbody>
+        </table></div>
+        <button class="btn soft" id="completed-more" type="button" hidden style="margin-top:15px">Load more</button>
       </section>
     </main>
     <div id="toast" class="toast" role="status"></div>
-    <script src="../portal-api.js?v=2"></script>
-    <script src="../portal.js"></script>
+    <script src="../portal-api.js?v=5"></script>
+    <script src="../portal.js?v=2"></script>
     <script>
       (async () => {
         const BC = window.BC;
         await BC.boot();
         if (!BC.guard()) return;
         BC.setShell();
-
-        const demoMilestones = [
-          { label: 'First $1 earned', reward: 'Starter badge', at: 100, reached: false, progress: 0 },
-          { label: 'Reach $5.00', reward: 'Payout unlocked', at: 500, reached: false, progress: 0 },
-          { label: 'Reach $25.00', reward: 'Priority support', at: 2500, reached: false, progress: 0 },
-          { label: 'Reach $100.00', reward: 'VIP status', at: 10000, reached: false, progress: 0 },
-        ];
-
-        const paintMilestones = (milestones) => {
-          document.getElementById('milestones').innerHTML = milestones.map((m) => `
-            <div style="padding:12px 0;border-bottom:1px solid var(--line)">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">
-                <div><b style="font-size:12px">${BC.escape(m.label)}</b><small class="muted" style="display:block;font-size:10px;margin-top:3px">${BC.escape(m.reward)}</small></div>
-                <span class="status ${m.reached ? 'completed' : 'pending'}">${m.reached ? 'Reached' : BC.escape(BC.money(m.at))}</span>
-              </div>
-              <div class="progress"><i style="width:${Math.max(0, Math.min(100, m.progress || 0))}%"></i></div>
-            </div>`).join('');
+        const body = document.getElementById('completed-body');
+        const more = document.getElementById('completed-more');
+        const refresh = document.getElementById('completed-refresh');
+        let rows = [];
+        let loading = false;
+        const render = () => {
+          body.innerHTML = rows.length ? rows.map((item) => `<tr>
+            <td class="strong" translate="no">${BC.escape(item.title)}</td>
+            <td translate="no">${BC.escape(item.provider)}</td>
+            <td class="muted">${BC.escape(BC.fmtDateTime(item.date))}</td>
+            <td class="strong reward">${BC.escape(item.amount)}</td>
+            <td>${BC.statusPill('completed')}</td>
+          </tr>`).join('') : BC.emptyRow(5, 'No completed offers yet. Complete an offer to see it here.');
         };
-
-        const paintLeaders = (leaders) => {
-          const el = document.getElementById('reward-leaders');
-          if (!leaders.length) {
-            el.innerHTML = '<p class="loading">No earners yet. Be the first on the leaderboard!</p>';
-            return;
-          }
-          el.innerHTML = leaders.slice(0, 5).map((l) => `
-            <div class="metric-row">
-              <div><b>#${l.rank} · ${BC.escape(l.name)}</b></div>
-              <strong style="color:#3a9d62">${BC.escape(l.earned)}</strong>
-            </div>`).join('');
-        };
-
-        const nextMilestone = (milestones, lifetime) => {
-          const next = milestones.find((m) => !m.reached);
-          if (!next) {
-            document.getElementById('reward-progress-label').textContent = '100%';
-            document.getElementById('reward-progress-bar').style.width = '100%';
-            document.getElementById('reward-next').textContent = 'You reached every milestone. Amazing work!';
-            return;
-          }
-          const percent = Math.max(0, Math.min(100, Math.round((lifetime / next.at) * 100)));
-          document.getElementById('reward-progress-label').textContent = `${percent}%`;
-          document.getElementById('reward-progress-bar').style.width = `${percent}%`;
-          document.getElementById('reward-next').textContent = `Next milestone: ${next.label} (${next.reward}). You are ${percent}% of the way there.`;
-        };
-
-        if (BC.isLive()) {
+        const load = async (reset = false) => {
+          if (loading) return;
+          loading = true;
+          more.disabled = refresh.disabled = true;
           try {
-            const [rewards, leaders] = await Promise.all([BC.api('/rewards'), BC.api('/leaderboard')]);
-            document.getElementById('reward-streak').textContent = `${rewards.streak} ${rewards.streak === 1 ? 'day' : 'days'}`;
-            document.getElementById('reward-approved').textContent = rewards.approved;
-            paintMilestones(rewards.milestones);
-            nextMilestone(rewards.milestones, rewards.lifetimeCents || 0);
-            paintLeaders(leaders.leaders || []);
+            if (!BC.isLive()) { render(); return; }
+            const result = await BC.api('/completed-offers?limit=25&offset=' + (reset ? 0 : rows.length));
+            rows = reset ? result.offers : rows.concat(result.offers);
+            document.getElementById('completed-total').textContent = result.total;
+            document.getElementById('completed-earned').textContent = BC.money(result.earnedCents);
+            more.hidden = !result.hasMore;
+            render();
           } catch (error) {
-            BC.toast(error.message || 'Could not load rewards');
-          }
-        } else {
-          paintMilestones(demoMilestones);
-          nextMilestone(demoMilestones, 0);
-          paintLeaders([]);
-        }
+            BC.toast(error.message || 'Could not load completed offers');
+            if (!rows.length) body.innerHTML = BC.emptyRow(5, 'Could not load completed offers');
+          } finally { loading = false; more.disabled = refresh.disabled = false; }
+        };
+        more.addEventListener('click', () => load());
+        refresh.addEventListener('click', () => load(true));
+        document.addEventListener('bc:languagechange', render);
+        await load(true);
       })();
     </script>
     <script>document.write(BeInCash.nav('rewards'));</script>
