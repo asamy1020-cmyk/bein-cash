@@ -20,7 +20,6 @@ const SESSION_COOKIE = 'bc_session';
 const ADMIN_SESSION_COOKIE = 'bc_admin_session';
 const SESSION_DAYS = 30;
 const MIN_PASSWORD = 8;
-const WITHDRAW_METHODS = ['paypal', 'bitcoin', 'bank', 'giftcard'];
 
 export function createApi(db) {
   const routes = [];
@@ -65,6 +64,54 @@ export function createApi(db) {
     description: row.description,
     completions: row.completions ?? 0,
   });
+
+  const withdrawalMethodOut = (row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description || '',
+    accountLabel: row.account_label || 'Payment account',
+    accountPlaceholder: row.account_placeholder || '',
+    icon: row.icon || '▣',
+    minCents: row.min_cents,
+    min: money(row.min_cents),
+    enabled: Boolean(row.enabled),
+    sortOrder: row.sort_order,
+  });
+
+  const methodSlug = (value) => String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50);
+
+  const withdrawalMethodInput = (body, current = null) => {
+    const name = clampString(body.name ?? current?.name, 2, 80);
+    const slug = methodSlug(body.slug || current?.slug || name);
+    const description = textOrNull(body.description ?? current?.description, 240);
+    const accountLabel = clampString(body.accountLabel ?? current?.account_label ?? 'Payment account', 2, 80);
+    const accountPlaceholder = textOrNull(body.accountPlaceholder ?? current?.account_placeholder, 160);
+    const icon = textOrNull(body.icon ?? current?.icon ?? '▣', 4) || '▣';
+    const minCents = Number(body.minCents ?? current?.min_cents ?? 500);
+    const sortOrder = Number(body.sortOrder ?? current?.sort_order ?? 0);
+    assert(name, 400, 'Enter a withdrawal method name', 'invalid_method_name');
+    assert(slug && /^[a-z0-9][a-z0-9-]{1,49}$/.test(slug), 400, 'Use a valid method key', 'invalid_method_key');
+    assert(accountLabel, 400, 'Enter the account field label', 'invalid_account_label');
+    assert(Number.isInteger(minCents) && minCents > 0, 400, 'Enter a valid minimum withdrawal', 'invalid_minimum');
+    assert(Number.isInteger(sortOrder), 400, 'Enter a valid display order', 'invalid_sort_order');
+    return {
+      slug,
+      name,
+      description,
+      accountLabel,
+      accountPlaceholder,
+      icon,
+      minCents,
+      enabled: body.enabled === undefined ? Boolean(current ? current.enabled : true) : Boolean(body.enabled),
+      sortOrder,
+    };
+  };
 
   /* ------------------------------------------------------- offerwall walls */
   const OFFERWALL_TYPES = ['bitlabs', 'adgate', 'ayetstudios', 'torox', 'custom'];
@@ -821,8 +868,19 @@ export function createApi(db) {
 
   /* ------------------------------------------------------------ withdrawals */
 
+  route('GET', '/api/withdrawal-methods', (ctx) => {
+    requireUser(ctx);
+    const rows = db
+      .prepare('SELECT * FROM withdrawal_methods WHERE enabled = 1 ORDER BY sort_order ASC, id ASC')
+      .all();
+    return { body: { methods: rows.map(withdrawalMethodOut) } };
+  });
+
   route('GET', '/api/withdrawals', (ctx) => {
     const user = requireUser(ctx);
+    const methods = new Map(
+      db.prepare('SELECT slug, name FROM withdrawal_methods').all().map((row) => [row.slug, row.name]),
+    );
     const rows = db
       .prepare('SELECT * FROM withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT 50')
       .all(user.id);
@@ -831,6 +889,7 @@ export function createApi(db) {
         withdrawals: rows.map((row) => ({
           id: row.id,
           method: row.method,
+          methodName: methods.get(row.method) || row.method,
           account: row.account,
           amount: money(row.amount_cents),
           amountCents: row.amount_cents,
@@ -848,10 +907,11 @@ export function createApi(db) {
     const method = String(body.method || '').toLowerCase();
     const account = clampString(body.account, 3, 200);
     const amount = Number(body.amountCents);
-    const min = Number(getSetting('min_withdrawal_cents', '500'));
+    const methodRow = db.prepare('SELECT * FROM withdrawal_methods WHERE slug = ? AND enabled = 1').get(method);
+    const min = Number(methodRow?.min_cents || 0);
     const maxPending = Number(getSetting('max_pending_withdrawals', '1'));
 
-    assert(WITHDRAW_METHODS.includes(method), 400, 'Choose a valid payout method', 'invalid_method');
+    assert(methodRow, 400, 'Choose an available withdrawal method', 'invalid_method');
     assert(account, 400, 'Enter the payout account details', 'invalid_account');
     assert(Number.isInteger(amount) && amount > 0, 400, 'Enter a valid amount', 'invalid_amount');
     assert(amount >= min, 400, `The minimum payout is ${money(min)}`, 'below_minimum');
@@ -997,6 +1057,73 @@ export function createApi(db) {
         },
       },
     };
+  });
+
+  route('GET', '/api/admin/withdrawal-methods', (ctx) => {
+    requireAdmin(ctx);
+    const rows = db.prepare('SELECT * FROM withdrawal_methods ORDER BY sort_order ASC, id ASC').all();
+    return { body: { methods: rows.map(withdrawalMethodOut) } };
+  });
+
+  route('POST', '/api/admin/withdrawal-methods', (ctx) => {
+    const admin = requireAdmin(ctx);
+    const input = withdrawalMethodInput(ctx.body || {});
+    assert(!db.prepare('SELECT 1 FROM withdrawal_methods WHERE slug = ?').get(input.slug), 409, 'A withdrawal method with this key already exists', 'method_exists');
+    const result = db
+      .prepare(
+        `INSERT INTO withdrawal_methods
+          (slug, name, description, account_label, account_placeholder, icon, min_cents, enabled, sort_order, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        input.slug,
+        input.name,
+        input.description,
+        input.accountLabel,
+        input.accountPlaceholder,
+        input.icon,
+        input.minCents,
+        input.enabled ? 1 : 0,
+        input.sortOrder,
+        nowIso(),
+      );
+    const method = db.prepare('SELECT * FROM withdrawal_methods WHERE id = ?').get(Number(result.lastInsertRowid));
+    audit(admin.id, 'withdrawal_method.create', `withdrawal_method:${method.id}`, { slug: method.slug });
+    return { status: 201, body: { method: withdrawalMethodOut(method) } };
+  });
+
+  route('PATCH', '/api/admin/withdrawal-methods/:id', (ctx, params) => {
+    const admin = requireAdmin(ctx);
+    const current = db.prepare('SELECT * FROM withdrawal_methods WHERE id = ?').get(Number(params.id));
+    assert(current, 404, 'Withdrawal method not found');
+    const input = withdrawalMethodInput(ctx.body || {}, current);
+    assert(
+      !db.prepare('SELECT 1 FROM withdrawal_methods WHERE slug = ? AND id != ?').get(input.slug, current.id),
+      409,
+      'A withdrawal method with this key already exists',
+      'method_exists',
+    );
+    db.prepare(
+      `UPDATE withdrawal_methods
+       SET slug = ?, name = ?, description = ?, account_label = ?, account_placeholder = ?, icon = ?,
+           min_cents = ?, enabled = ?, sort_order = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(
+      input.slug,
+      input.name,
+      input.description,
+      input.accountLabel,
+      input.accountPlaceholder,
+      input.icon,
+      input.minCents,
+      input.enabled ? 1 : 0,
+      input.sortOrder,
+      nowIso(),
+      current.id,
+    );
+    const method = db.prepare('SELECT * FROM withdrawal_methods WHERE id = ?').get(current.id);
+    audit(admin.id, 'withdrawal_method.update', `withdrawal_method:${method.id}`, { slug: method.slug, enabled: Boolean(method.enabled) });
+    return { body: { method: withdrawalMethodOut(method) } };
   });
 
   route('GET', '/api/admin/users', (ctx) => {

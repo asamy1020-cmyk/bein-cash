@@ -73,7 +73,7 @@ CREATE INDEX IF NOT EXISTS idx_completions_status ON completions(status, created
 CREATE TABLE IF NOT EXISTS withdrawals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  method TEXT NOT NULL CHECK (method IN ('paypal','bitcoin','bank','giftcard')),
+  method TEXT NOT NULL,
   account TEXT NOT NULL,
   amount_cents INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','paid','rejected')),
@@ -84,6 +84,22 @@ CREATE TABLE IF NOT EXISTS withdrawals (
 );
 CREATE INDEX IF NOT EXISTS idx_withdrawals_user ON withdrawals(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_withdrawals_status ON withdrawals(status, created_at);
+
+CREATE TABLE IF NOT EXISTS withdrawal_methods (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  description TEXT,
+  account_label TEXT NOT NULL DEFAULT 'Payment account',
+  account_placeholder TEXT,
+  icon TEXT,
+  min_cents INTEGER NOT NULL DEFAULT 500,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_withdrawal_methods_visible ON withdrawal_methods(enabled, sort_order, id);
 
 CREATE TABLE IF NOT EXISTS transactions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -197,13 +213,62 @@ export async function openDb() {
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  migrateWithdrawals(db);
   await seed(db);
   return db;
+}
+
+function migrateWithdrawals(db) {
+  const table = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'withdrawals'").get();
+  if (!table?.sql || !/CHECK\s*\(\s*method\s+IN/i.test(table.sql)) return;
+  db.exec('PRAGMA foreign_keys = OFF;');
+  try {
+    db.exec(`
+      BEGIN;
+      CREATE TABLE withdrawals_migrated (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        method TEXT NOT NULL,
+        account TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','paid','rejected')),
+        note TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        reviewed_at TEXT,
+        reviewed_by INTEGER REFERENCES users(id)
+      );
+      INSERT INTO withdrawals_migrated (id, user_id, method, account, amount_cents, status, note, created_at, reviewed_at, reviewed_by)
+        SELECT id, user_id, method, account, amount_cents, status, note, created_at, reviewed_at, reviewed_by FROM withdrawals;
+      DROP TABLE withdrawals;
+      ALTER TABLE withdrawals_migrated RENAME TO withdrawals;
+      CREATE INDEX idx_withdrawals_user ON withdrawals(user_id, created_at DESC);
+      CREATE INDEX idx_withdrawals_status ON withdrawals(status, created_at);
+      COMMIT;
+    `);
+  } catch (error) {
+    try { db.exec('ROLLBACK;'); } catch { /* preserve the original migration error */ }
+    throw error;
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON;');
+  }
 }
 
 async function seed(db) {
   const insertSetting = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [key, value] of Object.entries(SETTINGS)) insertSetting.run(key, value);
+
+  const withdrawalMethods = [
+    ['paypal', 'PayPal', 'Receive your payout at a PayPal email address.', 'PayPal email', 'you@example.com', '▣', 500, 1, 10],
+    ['bitcoin', 'Bitcoin', 'Receive your payout at a Bitcoin wallet address.', 'Bitcoin wallet address', 'bc1… or wallet address', '₿', 500, 1, 20],
+    ['bank', 'Bank transfer', 'Receive your payout in a bank account.', 'Bank account details', 'Account name, IBAN, or account number', '▤', 1000, 1, 30],
+    ['giftcard', 'Gift card', 'Receive a digital gift card by email.', 'Gift card email', 'you@example.com', '▤', 500, 1, 40],
+  ];
+  const insertWithdrawalMethod = db.prepare(
+    `INSERT OR IGNORE INTO withdrawal_methods
+      (slug, name, description, account_label, account_placeholder, icon, min_cents, enabled, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (const method of withdrawalMethods) insertWithdrawalMethod.run(...method);
 
   const offerCount = db.prepare('SELECT COUNT(*) AS c FROM offers').get().c;
   if (!offerCount) {
