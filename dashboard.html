@@ -94,7 +94,7 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="app-data.js"></script>
-  <script src="portal-api.js?v=2"></script>
+  <script src="portal-api.js?v=3"></script>
   <script src="portal.js"></script>
   <script>
     (async () => {
@@ -166,7 +166,7 @@
         let count = 0;
         for (const tx of transactions) {
           if (tx.status !== 'completed' || tx.amountCents <= 0) continue;
-          if (!['offer_reward', 'referral_commission', 'bonus'].includes(tx.type)) continue;
+          if (!['offer_reward', 'offerwall_reward', 'referral_commission', 'bonus'].includes(tx.type)) continue;
           let text = String(tx.date || '');
           if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text)) text = text.replace(' ', 'T') + 'Z';
           const date = new Date(text);

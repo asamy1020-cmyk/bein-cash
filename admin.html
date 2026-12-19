@@ -144,6 +144,89 @@
             </div>
           </section>
         </div>
+        <div class="grid two" style="margin-top:17px">
+          <section class="card">
+            <div class="card-head"><h2>Offerwall provider</h2><span class="muted" id="provider-form-mode">New</span></div>
+            <form class="form" id="provider-form">
+              <input type="hidden" id="provider-id">
+              <div class="grid two" style="gap:12px">
+                <div class="field">
+                  <label for="provider-type">Provider network</label>
+                  <select id="provider-type">
+                    <option value="bitlabs">BitLabs</option>
+                    <option value="adgate">AdGate Media</option>
+                    <option value="ayetstudios">AyetStudios</option>
+                    <option value="torox">Torox (OfferToro)</option>
+                    <option value="custom">Custom offerwall</option>
+                  </select>
+                </div>
+                <div class="field"><label for="provider-name">Display name</label><input id="provider-name" required placeholder="e.g. BitLabs"></div>
+              </div>
+              <div class="field">
+                <label for="provider-app-id" id="provider-app-label">Wall code / App ID</label>
+                <input id="provider-app-id" autocomplete="off" placeholder="From your provider dashboard">
+              </div>
+              <div class="grid two" style="gap:12px">
+                <div class="field">
+                  <label for="provider-api-token" id="provider-token-label">API / App token</label>
+                  <input id="provider-api-token" autocomplete="off" placeholder="Leave blank to keep existing">
+                </div>
+                <div class="field">
+                  <label for="provider-secret" id="provider-secret-label">App secret / signing key</label>
+                  <input id="provider-secret" type="password" autocomplete="new-password" placeholder="Leave blank to keep existing">
+                </div>
+              </div>
+              <div class="field" id="provider-wall-wrap" hidden>
+                <label for="provider-wall-url">Custom wall URL template</label>
+                <input id="provider-wall-url" placeholder="https://partner.example/wall?user={userId}&amp;app={appId}">
+                <small class="muted">Placeholders: <code>{userId}</code>, <code>{userIdEncoded}</code>, <code>{appId}</code>, <code>{token}</code></small>
+              </div>
+              <div class="grid two" style="gap:12px">
+                <div class="field">
+                  <label for="provider-points">Points per $1</label>
+                  <input id="provider-points" type="number" min="0.01" step="0.01" value="100">
+                </div>
+                <div class="field">
+                  <label for="provider-unit">Reward sent as</label>
+                  <select id="provider-unit">
+                    <option value="points">Points (convert)</option>
+                    <option value="usd">USD dollars</option>
+                    <option value="cents">Cents</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="provider-description">Card description</label>
+                <textarea id="provider-description" placeholder="Shown to members on the Offer walls page."></textarea>
+              </div>
+              <details>
+                <summary class="muted" style="cursor:pointer;font-size:11px;font-weight:700">Display options</summary>
+                <div class="grid two" style="gap:12px;margin-top:12px">
+                  <div class="field"><label for="provider-tag">Tag</label><input id="provider-tag" placeholder="Fast tracking"></div>
+                  <div class="field"><label for="provider-badge">Badge</label><input id="provider-badge" placeholder="Popular"></div>
+                  <div class="field"><label for="provider-icon">Icon</label><input id="provider-icon" maxlength="4" placeholder="✦"></div>
+                  <div class="field"><label for="provider-accent">Accent</label><select id="provider-accent"><option value="">Purple</option><option value="green">Green</option><option value="orange">Orange</option></select></div>
+                </div>
+              </details>
+              <label style="display:flex;gap:8px;align-items:center;font-size:11px;font-weight:700"><input id="provider-enabled" type="checkbox" checked style="width:auto"> Enabled on Offer walls page</label>
+              <div class="btn-row">
+                <button class="btn" type="submit" id="provider-submit">Add provider</button>
+                <button class="btn soft" type="button" id="provider-cancel" hidden>Cancel edit</button>
+              </div>
+            </form>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Offerwall providers</h2><span class="muted" id="provider-count">0 active</span></div>
+            <div class="table-wrap">
+              <table class="table" style="min-width:0">
+                <thead><tr><th>PROVIDER</th><th>REWARD</th><th>STATUS</th><th>ACTION</th></tr></thead>
+                <tbody id="providers-body"><tr><td colspan="4" class="empty">Loading providers…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="notice" id="provider-callback" style="margin-top:12px" hidden></div>
+            <p class="mini-note" style="margin-top:12px">Add your network's wall code / app ID and credentials, then paste the callback URL into the provider dashboard. Rewards are credited to members automatically when the provider sends a postback. <strong>BitLabs</strong> and <strong>Torox</strong> verify the provider's signature; other networks use the private callback link shown here.</p>
+          </section>
+        </div>
       </section>
 
       <section class="admin-section" id="tab-tickets" hidden>
@@ -155,7 +238,7 @@
     </main>
     <div id="toast" class="toast" role="status"></div>
   </div>
-  <script src="portal-api.js?v=2"></script>
+  <script src="portal-api.js?v=3"></script>
   <script src="portal.js"></script>
   <script>
     (async () => {
@@ -164,15 +247,15 @@
       if (!BC.adminGuard()) return;
       BC.setShell();
 
-      const data = { stats: null, withdrawals: [], completions: [], users: [], offers: [], tickets: [] };
+      const data = { stats: null, withdrawals: [], completions: [], users: [], offers: [], tickets: [], offerwalls: [] };
       const $ = (id) => document.getElementById(id);
 
       if (!BC.isLive()) {
         const note = $('admin-note');
         note.hidden = false;
         note.textContent = 'Preview mode: the admin panel connects to the live Node backend. Start the server (see server/README) and log in with an administrator account to approve payouts and offers.';
-        ['wd-body', 'comp-body', 'users-body', 'offers-body'].forEach((id) => {
-          $(id).innerHTML = BC.emptyRow(id === 'offers-body' ? 4 : 8, 'Live server required to load this data.');
+        ['wd-body', 'comp-body', 'users-body', 'offers-body', 'providers-body'].forEach((id) => {
+          $(id).innerHTML = BC.emptyRow(id === 'offers-body' || id === 'providers-body' ? 4 : 8, 'Live server required to load this data.');
         });
         $('tickets-body').innerHTML = '<p class="loading">Live server required to load support tickets.</p>';
         return;
@@ -282,6 +365,196 @@
           : BC.emptyRow(4, 'No offers yet.');
       };
 
+      const PROVIDER_TYPES = {
+        bitlabs: {
+          appLabel: 'App ID (optional)',
+          appPh: 'Optional',
+          tokenLabel: 'App token / API token',
+          tokenPh: 'Required for BitLabs',
+          secretLabel: 'App secret',
+          secretPh: 'Required for callback verification',
+          wall: false,
+        },
+        adgate: {
+          appLabel: 'Wall code',
+          appPh: 'e.g. nq6Upw',
+          tokenLabel: 'API token (optional)',
+          tokenPh: 'Optional',
+          secretLabel: 'Shared key (optional)',
+          secretPh: 'Optional',
+          wall: false,
+        },
+        ayetstudios: {
+          appLabel: 'AdSlot ID',
+          appPh: 'From the Web Offerwall link',
+          tokenLabel: 'API token (optional)',
+          tokenPh: 'Optional',
+          secretLabel: 'HMAC key (optional)',
+          secretPh: 'Optional',
+          wall: false,
+        },
+        torox: {
+          appLabel: 'Placement ID',
+          appPh: 'Your placement / app ID',
+          tokenLabel: 'App token',
+          tokenPh: 'Required for Torox',
+          secretLabel: 'Placement key',
+          secretPh: 'Required for callback signatures',
+          wall: false,
+        },
+        custom: {
+          appLabel: 'App ID / key (optional)',
+          appPh: 'Optional',
+          tokenLabel: 'API token (optional)',
+          tokenPh: 'Optional',
+          secretLabel: 'Shared secret (optional)',
+          secretPh: 'Optional',
+          wall: true,
+        },
+      };
+
+      const PROVIDER_DEFAULTS = {
+        bitlabs: {
+          name: 'BitLabs',
+          icon: '◈',
+          accent: 'green',
+          tag: 'Survey rewards',
+          badge: 'Verified',
+          description: 'Answer short surveys matched to your profile and receive points quickly.',
+        },
+        adgate: {
+          name: 'AdGate Rewards',
+          icon: '✦',
+          accent: '',
+          tag: 'Fast tracking',
+          badge: 'Popular',
+          description: 'Games, app installs, surveys, and special promotions updated every day.',
+        },
+        ayetstudios: {
+          name: 'AyetStudios',
+          icon: '♢',
+          accent: 'orange',
+          tag: 'High rewards',
+          badge: 'New',
+          description: 'Discover app trials, shopping tasks, and high value limited time offers.',
+        },
+        torox: {
+          name: 'Torox (OfferToro)',
+          icon: '◆',
+          accent: '',
+          tag: 'Mobile offers',
+          badge: 'Top',
+          description: 'Complete app installs, games, and tasks from Torox.',
+        },
+        custom: {
+          name: 'Offerwall partner',
+          icon: '★',
+          accent: '',
+          tag: 'Offerwall',
+          badge: 'Live',
+          description: 'More offers from our partner network.',
+        },
+      };
+
+      const providerType = () => $('provider-type').value;
+      const providerEditing = () => Boolean($('provider-id').value);
+
+      const syncProviderTypeUI = () => {
+        const meta = PROVIDER_TYPES[providerType()];
+        const editing = providerEditing();
+        $('provider-app-label').textContent = meta.appLabel;
+        $('provider-app-id').placeholder = meta.appPh;
+        $('provider-token-label').textContent = meta.tokenLabel;
+        $('provider-api-token').placeholder = editing ? 'Leave blank to keep existing' : meta.tokenPh;
+        $('provider-secret-label').textContent = meta.secretLabel;
+        $('provider-secret').placeholder = editing ? 'Leave blank to keep existing' : meta.secretPh;
+        $('provider-wall-wrap').hidden = !meta.wall;
+      };
+
+      const applyProviderPreset = (force) => {
+        const preset = PROVIDER_DEFAULTS[providerType()];
+        if (!preset) return;
+        if (force || !$('provider-name').value.trim()) $('provider-name').value = preset.name;
+        if (force || !$('provider-description').value.trim()) $('provider-description').value = preset.description;
+        if (force || !$('provider-tag').value.trim()) $('provider-tag').value = preset.tag;
+        if (force || !$('provider-badge').value.trim()) $('provider-badge').value = preset.badge;
+        if (force || !$('provider-icon').value.trim()) $('provider-icon').value = preset.icon;
+        if (force) $('provider-accent').value = preset.accent;
+        syncProviderTypeUI();
+      };
+
+      const resetProviderForm = () => {
+        $('provider-form').reset();
+        $('provider-id').value = '';
+        $('provider-type').disabled = false;
+        $('provider-points').value = '100';
+        $('provider-enabled').checked = true;
+        $('provider-form-mode').textContent = 'New';
+        $('provider-submit').textContent = 'Add provider';
+        $('provider-cancel').hidden = true;
+        applyProviderPreset(true);
+      };
+
+      const showProviderCallback = (provider) => {
+        const notice = $('provider-callback');
+        if (!provider || !provider.callbackUrl) {
+          notice.hidden = true;
+          notice.innerHTML = '';
+          return;
+        }
+        notice.hidden = false;
+        notice.innerHTML = `<strong>Callback URL for ${BC.escape(provider.name)}</strong>
+          <div style="word-break:break-all;margin:7px 0;direction:ltr;text-align:left">${BC.escape(provider.callbackUrl)}</div>
+          <button class="btn soft sm" type="button" data-action="provider-copy-callback" data-url="${BC.escape(provider.callbackUrl)}">Copy callback URL</button>`;
+      };
+
+      const startProviderEdit = (id) => {
+        const provider = data.offerwalls.find((p) => String(p.id) === String(id));
+        if (!provider) return;
+        $('provider-id').value = provider.id;
+        $('provider-type').value = provider.type;
+        $('provider-type').disabled = true;
+        $('provider-name').value = provider.name || '';
+        $('provider-app-id').value = provider.appId || '';
+        $('provider-api-token').value = '';
+        $('provider-secret').value = '';
+        $('provider-wall-url').value = provider.wallUrl || '';
+        $('provider-points').value = provider.pointsPerUsd;
+        $('provider-unit').value = provider.rewardUnit;
+        $('provider-description').value = provider.description || '';
+        $('provider-tag').value = provider.tag || '';
+        $('provider-badge').value = provider.badge || '';
+        $('provider-icon').value = provider.icon || '';
+        $('provider-accent').value = provider.accent || '';
+        $('provider-enabled').checked = Boolean(provider.enabled);
+        $('provider-form-mode').textContent = `Editing #${provider.id}`;
+        $('provider-submit').textContent = 'Save changes';
+        $('provider-cancel').hidden = false;
+        syncProviderTypeUI();
+        showProviderCallback(provider);
+        $('provider-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      const paintProviders = () => {
+        const rows = data.offerwalls;
+        $('provider-count').textContent = `${rows.filter((p) => p.enabled).length} active`;
+        $('providers-body').innerHTML = rows.length
+          ? rows.map((p) => {
+              const reward = p.rewardUnit === 'usd' ? 'USD' : p.rewardUnit === 'cents' ? 'Cents' : `${Number(p.pointsPerUsd)} pts = $1`;
+              return `<tr>
+                <td><span class="strong">${BC.escape(p.name)}</span><br><small class="muted">${BC.escape(p.type)}${p.appId ? ' · ' + BC.escape(p.appId) : ''}</small></td>
+                <td class="muted">${BC.escape(reward)}</td>
+                <td>${BC.statusPill(p.enabled ? 'active' : 'disabled')}</td>
+                <td><div class="btn-row">
+                  <button class="btn soft sm" type="button" data-action="provider-edit" data-id="${p.id}">Edit</button>
+                  <button class="btn soft sm" type="button" data-action="provider-toggle" data-id="${p.id}" data-enabled="${p.enabled ? '0' : '1'}">${p.enabled ? 'Disable' : 'Enable'}</button>
+                  <button class="btn soft sm" type="button" data-action="provider-show-callback" data-id="${p.id}">Callback</button>
+                </div></td>
+              </tr>`;
+            }).join('')
+          : BC.emptyRow(4, 'No offerwall providers configured yet.');
+      };
+
       const paintTickets = () => {
         $('tickets-body').innerHTML = data.tickets.length
           ? data.tickets.map((t) => `
@@ -302,13 +575,14 @@
 
       const loadAll = async (query = '') => {
         try {
-          const [stats, withdrawals, completions, users, offers, tickets] = await Promise.all([
+          const [stats, withdrawals, completions, users, offers, tickets, offerwalls] = await Promise.all([
             BC.api('/admin/stats'),
             BC.api('/admin/withdrawals'),
             BC.api('/admin/completions'),
             BC.api('/admin/users' + (query ? `?q=${encodeURIComponent(query)}` : '')),
             BC.api('/admin/offers'),
             BC.api('/admin/tickets'),
+            BC.api('/admin/offerwalls'),
           ]);
           data.stats = stats.stats;
           data.withdrawals = withdrawals.withdrawals;
@@ -316,12 +590,15 @@
           data.users = users.users;
           data.offers = offers.offers;
           data.tickets = tickets.tickets;
+          data.offerwalls = offerwalls.offerwalls || [];
           paintStats();
           paintWithdrawals();
           paintCompletions();
           paintUsers();
           paintOffers();
           paintTickets();
+          paintProviders();
+          showProviderCallback(null);
         } catch (error) {
           BC.toast(error.message || 'Could not load admin data');
         }
@@ -356,6 +633,16 @@
         if (action === 'user-status') runAction(`/admin/users/${id}/status`, { status: button.dataset.status }, `User #${id} is now ${button.dataset.status}`);
         if (action === 'offer-status') runAction(`/admin/offers/${id}`, { status: button.dataset.status }, `Offer #${id} is now ${button.dataset.status}`, 'PATCH');
         if (action === 'ticket-close') runAction(`/admin/tickets/${id}/close`, {}, `Ticket #${id} closed`);
+        if (action === 'provider-edit') startProviderEdit(id);
+        if (action === 'provider-toggle') {
+          const enabled = button.dataset.enabled === '1';
+          runAction(`/admin/offerwalls/${id}`, { enabled }, `${button.closest('tr')?.querySelector('.strong')?.textContent || 'Provider'} ${enabled ? 'enabled' : 'disabled'}`, 'PATCH');
+        }
+        if (action === 'provider-show-callback') {
+          const provider = data.offerwalls.find((p) => String(p.id) === String(id));
+          if (provider) showProviderCallback(provider);
+        }
+        if (action === 'provider-copy-callback') BC.copyText(button.dataset.url || '', 'Callback URL copied');
       });
 
       $('wd-filter').addEventListener('change', paintWithdrawals);
@@ -399,6 +686,68 @@
           BC.setLoading(button, false);
         }
       });
+
+      $('provider-type').addEventListener('change', () => {
+        if (providerEditing()) return;
+        applyProviderPreset(true);
+      });
+
+      $('provider-cancel').addEventListener('click', () => {
+        resetProviderForm();
+        showProviderCallback(null);
+      });
+
+      $('provider-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const id = $('provider-id').value;
+        const type = $('provider-type').value;
+        const name = $('provider-name').value.trim();
+        if (name.length < 2) return BC.toast('Enter a provider name');
+        const pointsPerUsd = Number($('provider-points').value);
+        if (!Number.isFinite(pointsPerUsd) || pointsPerUsd <= 0) return BC.toast('Points per $1 must be greater than 0');
+        const payload = {
+          type,
+          name,
+          appId: $('provider-app-id').value.trim(),
+          wallUrl: $('provider-wall-url').value.trim(),
+          pointsPerUsd,
+          rewardUnit: $('provider-unit').value,
+          description: $('provider-description').value.trim(),
+          tag: $('provider-tag').value.trim(),
+          badge: $('provider-badge').value.trim(),
+          icon: $('provider-icon').value.trim(),
+          accent: $('provider-accent').value,
+          enabled: $('provider-enabled').checked,
+        };
+        const token = $('provider-api-token').value.trim();
+        const secret = $('provider-secret').value.trim();
+        if (token) payload.apiToken = token;
+        if (secret) payload.secret = secret;
+        const button = $('provider-submit');
+        BC.setLoading(button, true, id ? 'Saving…' : 'Adding…');
+        let saved = null;
+        let failure = null;
+        try {
+          const res = id
+            ? await BC.api(`/admin/offerwalls/${id}`, { method: 'PATCH', body: payload })
+            : await BC.api('/admin/offerwalls', { method: 'POST', body: payload });
+          saved = res.provider || null;
+        } catch (error) {
+          failure = error;
+        } finally {
+          BC.setLoading(button, false);
+        }
+        if (failure) {
+          BC.toast(failure.message || 'Could not save the offerwall provider');
+          return;
+        }
+        resetProviderForm();
+        BC.toast(id ? 'Offerwall provider updated' : 'Offerwall provider added');
+        await loadAll($('user-q').value.trim());
+        if (saved) showProviderCallback(saved);
+      });
+
+      resetProviderForm();
 
       $('refresh-admin').addEventListener('click', async () => {
         await loadAll($('user-q').value.trim());
