@@ -53,7 +53,7 @@
       item('overview', 'dashboard.html', '⌂', 'Overview') +
       item('earning', 'earn/offerwalls/', '▣', 'Offer walls') +
       item('withdraw', 'cashout/', '$', 'Withdraw') +
-      item('rewards', 'rewards/', '♧', 'Rewards') +
+      item('rewards', 'rewards/', '✓', 'Completed offers') +
       item('referrals', 'referrals/', '↗', 'Referrals') +
       '</nav>'
     );

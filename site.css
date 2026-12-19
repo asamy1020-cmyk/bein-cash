@@ -14,6 +14,14 @@
 .site-language { position: absolute; inset-block-start: 20px; inset-inline-end: 24px; }
 .auth-language { display: flex; justify-content: flex-end; margin-block-end: 14px; }
 .top-actions { flex-wrap: wrap; }
+.payout-apply { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.completion-summary { min-width: 0; align-self: stretch; }
+.completion-summary .completion-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #efedf5; font-size: 12px; }
+.completion-summary .completion-row strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.completion-summary .completion-row small { display: block; color: #858998; margin-top: 3px; font-size: 10px; }
+.completion-summary .completion-total { display: flex; justify-content: space-between; gap: 12px; margin: 15px 0 4px; color: #602483; font-size: 13px; }
+.completion-summary .view-all { display: inline-block; margin-top: 14px; }
+.bottom-nav b { text-align: center; }
 .site-logo, input[type='email'], input[type='url'], input[type='password'], input[type='number'], input[autocomplete='username'], input[data-referral-link], #referral-link, #ref, #withdrawal-method-slug, #provider-api-token, #provider-secret, #provider-wall-url, #provider-app-id, .mono, .code-chip { direction: ltr; unicode-bidi: isolate; }
 [data-balance], [data-balance-pending], [data-balance-lifetime], [data-balance-referral], .amount, .reward, .points { unicode-bidi: isolate; }
 
@@ -32,13 +40,23 @@ html[dir='rtl'] :is(.welcome-copy h1, .page-head h1) { line-height: 1.6; }
 html[dir='rtl'] :is(.card-head, .panel-heading, .referral-meta) { flex-wrap: wrap; }
 
 @media (max-width: 650px) {
-  .topbar { height: auto; min-height: 72px; padding-block: 9px; gap: 8px; flex-wrap: wrap; }
-  .brand .site-logo { width: 92px; height: 43px; }
-  .top-actions { gap: 7px; margin-inline-start: auto; }
-  .top-actions .language-switch { padding: 5px 8px; min-height: 34px; font-size: 11px; }
+  .topbar { height: 64px; min-height: 64px; padding: 8px 10px; gap: 6px; flex-wrap: nowrap; }
+  .topbar .brand { gap: 4px; }
+  .topbar .brand .site-logo { width: 65px; height: 32px; }
+  .topbar .brand-context { font-size: 9px; }
+  .top-actions { gap: 5px; margin-inline-start: auto; flex-wrap: nowrap; min-width: 0; }
+  .top-actions .language-switch { padding: 4px 6px; min-height: 32px; font-size: 10px; }
   .top-actions .language-switch svg { display: none; }
+  .top-actions :is(.wallet, .balance-button) { width: auto; min-width: 64px; height: 33px; padding: 0 6px; gap: 4px; font-size: 11px; flex-shrink: 0; }
+  .top-actions :is(.bell, .icon-button, .avatar-button, .avatar) { width: 30px; height: 30px; flex-shrink: 0; }
+  .top-actions .profile { flex-shrink: 0; }
+  .admin-topbar .brand-context, .admin-topbar .top-actions > a.btn { display: none; }
+  .admin-topbar .top-actions .btn { padding: 7px 6px; font-size: 10px; white-space: nowrap; }
+  .admin-topbar .top-actions .wallet { max-width: 94px; font-size: 10px; line-height: 1.3; text-align: center; }
   .site-language { inset-block-start: 12px; inset-inline-end: 14px; }
   .site-language ~ main { padding-block-start: 78px; }
   html[lang='ar'] .bottom-nav a { font-size: 10px; }
   html[dir='rtl'] .chat-button { left: 15px; }
+  .bottom-nav a { min-width: 0; flex: 1; }
+  .bottom-nav b { font-size: 8px; line-height: 1.4; white-space: normal; }
 }
