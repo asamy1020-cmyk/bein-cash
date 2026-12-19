@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../portal.css">
+  <link rel="stylesheet" href="../site.css?v=7">
+  <link rel="preload" as="image" href="../bein-cash-logo.svg">
+  <link rel="icon" type="image/svg+xml" href="../bein-cash-logo.svg">
 </head>
 <body>
   <main class="auth-page">
     <section class="auth-card">
-      <a class="brand" href="../index.html"><span class="mark">↗</span><span>bein <b>cash</b> <small style="font-size:11px;font-weight:600;color:#8d909d">admin</small></span></a>
+      <a class="brand" href="../index.html"><img class="site-logo" src="../bein-cash-logo.svg" alt="bein cash" width="116" height="53" translate="no"><span class="brand-context">admin</span></a>
       <h1>Admin login</h1>
       <p>Sign in to manage members, payouts, and offer wall partners.</p>
       <form class="form" id="admin-login-form" method="post" novalidate>
@@ -30,7 +33,7 @@
     </section>
   </main>
   <div id="toast" class="toast" role="status"></div>
-  <script src="../portal-api.js?v=4"></script>
+  <script src="../portal-api.js?v=7"></script>
   <script src="../portal.js"></script>
   <script>
     (async () => {
